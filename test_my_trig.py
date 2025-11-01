@@ -1,0 +1,90 @@
+import math
+
+import my_trig
+
+
+def test_angle_from_center():
+    # circe at origin
+    c = my_trig.Point(0, 0)
+    a = my_trig.angle_from_center(my_trig.Point(5, 5), c)
+    assert a == 45
+    a = my_trig.angle_from_center(my_trig.Point(-5, 5), c)
+    assert a == 135
+
+
+def fclose(r1, r2):
+    if abs(r1 - r2) < 0.00001:
+        return True
+    else:
+        return False
+
+
+def test_distance_between_points():
+    d = my_trig.distance_between_points(my_trig.Point(0, 0), my_trig.Point(0, 1))
+    assert d == 1
+    d = my_trig.distance_between_points(my_trig.Point(0, 0), my_trig.Point(2, 2))
+    assert fclose(d, 2.82842712475)
+
+
+def test_angle_from_vertices():
+    # 45-45-90
+    p1 = my_trig.Point(5, 0)
+    p2 = my_trig.Point(0, 5)
+    result_a = my_trig.angle_from_vertices(p1, p2)
+    assert result_a == 45
+
+
+def test_find_third_vertex():
+    p1 = my_trig.Point(0, 0)
+    p2 = my_trig.Point(4, 0)
+
+    # Triangle with sides: 3 (opposite p1), 5 (opposite p2), 4 (from p1 to p2)
+    side_a = 3  # from p2 to p3
+    side_b = 5  # from p1 to p3
+    side_c = 4  # from p1 to p2
+
+    result = my_trig.find_third_vertex(p1, p2, side_a, side_b, side_c)
+    assert result is not None
+    v1, v2 = result
+    print(f"Possible vertex 1: {v1}")
+    print(f"Possible vertex 2: {v2}")
+
+    # Verify solution 1
+    print("\nVerification for vertex 1:")
+    dist_p1_v1 = math.sqrt((v1.x - p1.x) ** 2 + (v1.y - p1.y) ** 2)
+    dist_p2_v1 = math.sqrt((v1.x - p2.x) ** 2 + (v1.y - p2.y) ** 2)
+    print(f"Distance p1 to v1: {dist_p1_v1:.4f} (should be {side_b})")
+    print(f"Distance p2 to v1: {dist_p2_v1:.4f} (should be {side_a})")
+    assert fclose(v1.x, 4)
+    assert fclose(v1.y, 3)
+
+
+def test_center_from_points():
+    c = my_trig.Point(0.0, 0.0)
+    r = 2.0
+    a1 = 20
+    p1 = my_trig.Point(r * math.cos(math.radians(a1)), r * math.sin(math.radians(a1)))
+    q = 1
+    a2 = 40
+    p2 = my_trig.Point(r * math.cos(math.radians(a2)), r * math.sin(math.radians(a2)))
+    result_c = my_trig.center_from_points(p1, p2, r, q, debug=1)
+    assert fclose(result_c.x, c.x)
+    assert fclose(result_c.y, c.y)
+
+
+def test_arc_from_points():
+    # center on origin, radius is
+    #
+    c = my_trig.Point(0.0, 0.0)
+    r = 2.0
+    a1 = 20
+    q = 1
+    p1 = my_trig.Point(r * math.sin(math.radians(a1)), r * math.cos(math.radians(a1)))
+    a2 = 40
+    p2 = my_trig.Point(r * math.sin(math.radians(a2)), r * math.cos(math.radians(a2)))
+    arc = my_trig.arc_from_points(p1, p2, r, q)
+    assert fclose(arc.c.x, c.x)
+    assert fclose(arc.c.y, c.y)
+    assert fclose(arc.r, r)
+    assert fclose(arc.a1, a1)
+    assert fclose(arc.a2, a2)
