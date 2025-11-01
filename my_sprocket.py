@@ -171,12 +171,8 @@ class Sprocket:
         print(f"E  {self.e_length}")
         print(f"cy={self.cy_line} x_y_arc={self.x_y_e_arc}")
         print(f"arc2={self.tooth_arc_2}")
-
-    def draw(self):
-        patches = []
-        for this_element in my_trig.GeometricElement.drawing_elements:
-            patches.append(this_element.draw_patch())
-        return patches
+        print("******")
+        my_trig.GeometricElement.print_elements()
 
 
 if __name__ == "__main__":

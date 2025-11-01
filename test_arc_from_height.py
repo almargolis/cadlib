@@ -21,11 +21,11 @@ print(f"  Arc: {arc1}")
 if isinstance(arc1, my_trig.Arc):
     print(f"  Center: {arc1.c}, Radius: {arc1.r:.3f}")
     ax.add_patch(arc1.draw_patch())
-    ax.plot([arc1.c.x], [arc1.c.y], 'ro', markersize=5, label="Center")
+    ax.plot([arc1.c.x], [arc1.c.y], "ro", markersize=5, label="Center")
 
 # Draw chord
-ax.plot([p1.x, p2.x], [p1.y, p2.y], 'k--', alpha=0.5, label="Chord")
-ax.plot([p1.x, p2.x], [p1.y, p2.y], 'ko', markersize=8)
+ax.plot([p1.x, p2.x], [p1.y, p2.y], "k--", alpha=0.5, label="Chord")
+ax.plot([p1.x, p2.x], [p1.y, p2.y], "ko", markersize=8)
 
 ax.set_aspect("equal")
 ax.grid(True, alpha=0.3)
@@ -41,10 +41,10 @@ print(f"  Arc: {arc2}")
 if isinstance(arc2, my_trig.Arc):
     print(f"  Center: {arc2.c}, Radius: {arc2.r:.3f}")
     ax.add_patch(arc2.draw_patch())
-    ax.plot([arc2.c.x], [arc2.c.y], 'ro', markersize=5, label="Center")
+    ax.plot([arc2.c.x], [arc2.c.y], "ro", markersize=5, label="Center")
 
-ax.plot([p1.x, p2.x], [p1.y, p2.y], 'k--', alpha=0.5, label="Chord")
-ax.plot([p1.x, p2.x], [p1.y, p2.y], 'ko', markersize=8)
+ax.plot([p1.x, p2.x], [p1.y, p2.y], "k--", alpha=0.5, label="Chord")
+ax.plot([p1.x, p2.x], [p1.y, p2.y], "ko", markersize=8)
 
 ax.set_aspect("equal")
 ax.grid(True, alpha=0.3)
@@ -60,10 +60,10 @@ print(f"  Arc: {arc3}")
 if isinstance(arc3, my_trig.Arc):
     print(f"  Center: {arc3.c}, Radius: {arc3.r:.3f}")
     ax.add_patch(arc3.draw_patch())
-    ax.plot([arc3.c.x], [arc3.c.y], 'ro', markersize=5, label="Center")
+    ax.plot([arc3.c.x], [arc3.c.y], "ro", markersize=5, label="Center")
 
-ax.plot([p1.x, p2.x], [p1.y, p2.y], 'k--', alpha=0.5, label="Chord")
-ax.plot([p1.x, p2.x], [p1.y, p2.y], 'ko', markersize=8)
+ax.plot([p1.x, p2.x], [p1.y, p2.y], "k--", alpha=0.5, label="Chord")
+ax.plot([p1.x, p2.x], [p1.y, p2.y], "ko", markersize=8)
 
 ax.set_aspect("equal")
 ax.grid(True, alpha=0.3)
@@ -79,13 +79,13 @@ print(f"  Arc: {arc4}")
 if isinstance(arc4, my_trig.Arc):
     print(f"  Center: {arc4.c}, Radius: {arc4.r:.3f}")
     ax.add_patch(arc4.draw_patch())
-    ax.plot([arc4.c.x], [arc4.c.y], 'ro', markersize=5, label="Center")
+    ax.plot([arc4.c.x], [arc4.c.y], "ro", markersize=5, label="Center")
 elif isinstance(arc4, my_trig.Line):
     print("  Returned Line (arc height too small)")
     ax.add_patch(arc4.draw_patch())
 
-ax.plot([p1.x, p2.x], [p1.y, p2.y], 'k--', alpha=0.5, label="Chord")
-ax.plot([p1.x, p2.x], [p1.y, p2.y], 'ko', markersize=8)
+ax.plot([p1.x, p2.x], [p1.y, p2.y], "k--", alpha=0.5, label="Chord")
+ax.plot([p1.x, p2.x], [p1.y, p2.y], "ko", markersize=8)
 
 ax.set_aspect("equal")
 ax.grid(True, alpha=0.3)

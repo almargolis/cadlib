@@ -13,11 +13,7 @@ center = my_trig.Point(0, 0)
 # Create a tooth_tip_guide line at an angle (like a radial line for a tooth)
 tooth_angle = 90  # degrees from horizontal
 tooth_tip_guide = my_trig.line_from_pt_angle_len(
-    center,
-    tooth_angle,
-    15,
-    layer=my_trig.LAYER_CONSTRUCTION,
-    color="gray"
+    center, tooth_angle, 15, layer=my_trig.LAYER_CONSTRUCTION, color="gray"
 )
 
 print(f"Tooth tip guide: {tooth_tip_guide}")
@@ -26,23 +22,9 @@ print(f"  To: {tooth_tip_guide.p2}")
 
 # Create a half-tooth on one side (simplified with two arcs)
 # These arcs represent one side of a sprocket tooth
-arc1 = my_trig.Arc(
-    center,
-    10,
-    85,
-    90,
-    layer=my_trig.LAYER_TOOLPATH,
-    color="blue"
-)
+arc1 = my_trig.Arc(center, 10, 85, 90, layer=my_trig.LAYER_TOOLPATH, color="blue")
 
-arc2 = my_trig.Arc(
-    center,
-    10,
-    70,
-    85,
-    layer=my_trig.LAYER_TOOLPATH,
-    color="green"
-)
+arc2 = my_trig.Arc(center, 10, 70, 85, layer=my_trig.LAYER_TOOLPATH, color="green")
 
 print("\nOriginal half-tooth arcs:")
 print(f"  Arc 1: angles {arc1.a1:.1f}° to {arc1.a2:.1f}°")
@@ -67,7 +49,7 @@ ax.text(
     "Mirror Axis\n(tooth_tip_guide)",
     ha="center",
     fontsize=10,
-    color="gray"
+    color="gray",
 )
 
 # Draw original half-tooth
@@ -83,7 +65,7 @@ ax.text(-8, 7, "Original\nhalf-tooth", ha="center", fontsize=10, color="blue")
 ax.text(8, 7, "Mirrored\nhalf-tooth", ha="center", fontsize=10, color="green")
 
 # Add center point
-ax.plot(0, 0, 'ko', markersize=8, label="Center")
+ax.plot(0, 0, "ko", markersize=8, label="Center")
 
 # Add construction circle
 construction_circle = my_trig.Circle(center, 10, layer=my_trig.LAYER_CONSTRUCTION)

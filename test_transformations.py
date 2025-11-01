@@ -42,7 +42,7 @@ tooth_right_shoulder_guide = my_trig.line_from_pt_angle_len(
     center, 90 + (tooth_angle / 6), top_extent
 )
 tooth_tip_guide = my_trig.line_from_pt_angle_len(
-    center, 90 + (tooth_angle/2), top_extent
+    center, 90 + (tooth_angle / 2), top_extent
 )
 tooth_right_pt_1 = base_circle.point_at_line_intersection(tooth_right_edge_guide, 1)
 tooth_right_shoulder_pt_1 = tooth_right_shoulder_guide.point_at_distance_from_p1(
@@ -56,10 +56,16 @@ tooth_tip_pt_1 = tooth_tip_guide.point_at_distance_from_p1(pitch_radius + tooth_
 
 # Create two arcs on one side of a tooth (simplified example)
 my_trig.GeometricElement.set_default_layer(my_trig.LAYER_TOOLPATH)
-arc1 = my_trig.arc_from_points_and_height(tooth_right_pt_1, tooth_right_shoulder_pt_1,
-                                    my_trig.distance_between_points(tooth_right_pt_1, tooth_right_shoulder_pt_1)*0.1)
-arc2 = my_trig.arc_from_points_and_height(tooth_right_shoulder_pt_1, tooth_tip_pt_1,
-                                    my_trig.distance_between_points(tooth_right_shoulder_pt_1, tooth_tip_pt_1)*0.1)
+arc1 = my_trig.arc_from_points_and_height(
+    tooth_right_pt_1,
+    tooth_right_shoulder_pt_1,
+    my_trig.distance_between_points(tooth_right_pt_1, tooth_right_shoulder_pt_1) * 0.1,
+)
+arc2 = my_trig.arc_from_points_and_height(
+    tooth_right_shoulder_pt_1,
+    tooth_tip_pt_1,
+    my_trig.distance_between_points(tooth_right_shoulder_pt_1, tooth_tip_pt_1) * 0.1,
+)
 all_arcs = [arc1, arc2]
 
 print("Original arcs (one side of tooth):")

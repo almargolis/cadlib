@@ -20,73 +20,123 @@ class Layer:
         return f"{self.name}({self.color})"
 
 
-class GeometricElement:
-    """Base class for drawable geometric elements (Arc, Circle, Line).
+# Create default layers
+LAYER_CONSTRUCTION = Layer("construction guides", "gray")
+LAYER_TOOLPATH = Layer("tool paths", "red")
 
-    Provides layer and color management with class-level defaults.
+
+class Drawing:
+    """Collection of information about a drawing.
+
+    Most of the time there will only be one instance but this gives the
+    opportunity to produce multiple drawings simultaneously.
     """
 
-    __slots__ = ("layer", "color")
+    __slots__ = (
+        "default_color",
+        "default_layer",
+        "drawing_elements",
+        "element_names",
+        "layers_used",
+    )
 
-    # Class attributes for defaults
-    default_layer = None
-    default_color = None
-    drawing_elements = []
+    def __init__(self, default_layer=None, default_color=None):
+        self.default_layer = (
+            default_layer if default_layer is not None else LAYER_CONSTRUCTION
+        )
+        self.default_color = (
+            default_color if default_color is not None else self.default_layer.color
+        )
+        self.drawing_elements = []
+        self.element_names = {}
+        self.layers_used = {}
 
-    def __init__(self, layer=None, color=None):
-        """Initialize with optional layer and color.
+    def append_element(self, element):
+        if element.name is not None:
+            if element.name in self.element_names:
+                raise ValueError(f"Duplicate element name '{element.name}'")
+            self.element_names[element.name] = element
+        self.drawing_elements.append(element)
+        self.layers_used[element.layer.name] = element.layer
 
-        Args:
-            layer: Layer object, or None to use default_layer
-            color: Color string, or None to use default_color
-        """
-        self.drawing_elements.append(self)
-        self.layer = layer if layer is not None else self.__class__.default_layer
-        self.color = color if color is not None else self.__class__.default_color
+    def set_default_layer(self, layer, color=None):
+        self.default_layer = layer
+        self.default_color = color if color is not None else layer.color
 
-    @classmethod
-    def set_default_layer(cls, layer, color=None):
-        cls.default_layer = layer
-        cls.default_color = color if color is not None else layer.color
-
-    def get_display_color(self):
-        """Get the effective color for display.
-
-        Returns element color if set, otherwise layer color.
-        """
-        if self.color is not None:
-            return self.color
-        if self.layer is not None:
-            return self.layer.color
-        return "black"  # Fallback default
-    
-    @classmethod
-    def get_all_patches(cls, draw_layers=None):
+    def get_all_patches(self, draw_layers=None):
         if isinstance(draw_layers, Layer):
-            draw_layers = [draw_layers, ]
+            draw_layers = [
+                draw_layers,
+            ]
         patches = []
-        for this_element in cls.drawing_elements:
+        for this_element in self.drawing_elements:
             if draw_layers is not None:
                 if this_element.layer not in draw_layers:
                     continue
             patches.append(this_element.draw_patch())
         return patches
 
+    def print_elements(self):
+        for this_layer in self.layers_used.values():
+            print("")
+            print(f"Layer {this_layer.name}")
+            for this_element in self.drawing_elements:
+                if this_element.layer is not this_layer:
+                    continue
+                desc = [this_element.__class__.__name__]
+                desc.append(
+                    this_element.name if this_element.name is not None else "---"
+                )
+                desc.append(str(this_element))
+                print(" ".join(desc))
 
-# Create default layers
-LAYER_CONSTRUCTION = Layer("construction guides", "gray")
-LAYER_TOOLPATH = Layer("tool paths", "red")
 
-# Set default layer for all geometric elements
-GeometricElement.default_layer = LAYER_CONSTRUCTION
+class GeometricElement:
+    """Base class for drawable geometric elements (Arc, Circle, Line).
+
+    Provides layer and color management with class-level defaults.
+    """
+
+    __slots__ = ("color", "layer", "name")
+
+    # Class attributes for defaults
+    default_drawing = Drawing()
+
+    def __init__(self, layer=None, color=None, name=None, drawing=None):
+        """Initialize with optional layer and color.
+
+        Args:
+            layer: Layer object, or None to use default_layer
+            color: Color string, or None to use default_color
+        """
+        this_drawing = (
+            drawing if drawing is not None else self.__class__.default_drawing
+        )
+        self.layer = layer if layer is not None else this_drawing.default_layer
+        self.color = color if color is not None else this_drawing.default_color
+        self.name = name
+        this_drawing.append_element(self)
+
+    @classmethod
+    def get_all_patches(cls, draw_layers=None):
+        return cls.default_drawing.get_all_patches(draw_layers=draw_layers)
+
+    @classmethod
+    def print_elements(cls):
+        return cls.default_drawing.print_elements()
+
+    @classmethod
+    def set_default_layer(cls, layer, color=None):
+        return cls.default_drawing.set_default_layer(layer, color=color)
+
 
 #
 # Point Functions and class
 #
 
+
 def distance_between_points(p1, p2):
     return math.sqrt((p2.x - p1.x) ** 2 + (p2.y - p1.y) ** 2)
-
 
 
 class Point:
@@ -633,7 +683,6 @@ class Circle(GeometricElement):
 #
 # Line functions and class
 #
-
 
 
 def line_from_pt_line_angle(p1, line, angle, line_len, layer=None, color=None):
