@@ -225,8 +225,15 @@ class Point:
 #
 
 
-def arc_from_points(p1, p2, r, q):
+def arc_from_points_and_radius(p1, p2, r, q):
     c = center_from_points(p1, p2, r, q)
+    a1 = angle_from_center(p1, c)
+    a2 = angle_from_center(p2, c)
+    return Arc(c, r, a1, a2)
+
+def arc_from_points_and_center(p1, p2, c):
+    # maybe should check that p2->c also equals r
+    r = distance_between_points(p1, c)
     a1 = angle_from_center(p1, c)
     a2 = angle_from_center(p2, c)
     return Arc(c, r, a1, a2)
@@ -238,7 +245,7 @@ def arc_from_circle_and_points(c, p1, p2):
     return Arc(c.c, c.r, a1, a2)
 
 
-def arc_from_points_and_height(p1, p2, arc_height, layer=None, color=None):
+def arc_from_points_and_radius_and_height(p1, p2, arc_height, layer=None, color=None):
     """Create an Arc or Line from two points and arc height.
 
     Arc height is the perpendicular distance from the chord midpoint to the arc.
@@ -597,7 +604,7 @@ class Circle(GeometricElement):
 
         return (p1, p2)
 
-    def tangent_circle(self, center_pt, tangency="external"):
+    def create_tangent_circle_from_center(self, center_pt, tangency="external"):
         """
         Create a new circle centered at a given point, tangent to this circle.
         This method by claude code.
@@ -804,7 +811,7 @@ class Line(GeometricElement):
 
         return Point(x, y)
 
-    def tangent_circle(self, center_pt):
+    def create_tangent_circle_from_center(self, center_pt):
         """
         Create a circle centered at a given point, tangent to this line.
         This method by claude code.

@@ -56,12 +56,12 @@ tooth_tip_pt_1 = tooth_tip_guide.point_at_distance_from_p1(pitch_radius + tooth_
 
 # Create two arcs on one side of a tooth (simplified example)
 my_trig.GeometricElement.set_default_layer(my_trig.LAYER_TOOLPATH)
-arc1 = my_trig.arc_from_points_and_height(
+arc1 = my_trig.arc_from_points_and_radius_and_height(
     tooth_right_pt_1,
     tooth_right_shoulder_pt_1,
     my_trig.distance_between_points(tooth_right_pt_1, tooth_right_shoulder_pt_1) * 0.1,
 )
-arc2 = my_trig.arc_from_points_and_height(
+arc2 = my_trig.arc_from_points_and_radius_and_height(
     tooth_right_shoulder_pt_1,
     tooth_tip_pt_1,
     my_trig.distance_between_points(tooth_right_shoulder_pt_1, tooth_tip_pt_1) * 0.1,

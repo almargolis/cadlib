@@ -142,7 +142,7 @@ class Sprocket:
         # calculate because it was easier to just draw as a tangent.
         # For my test, I manually validated. There would be something to be
         # said to calculate F and programatically verify consistency.
-        self.b_circle = self.yz_line.tangent_circle(self.b_pt)
+        self.b_circle = self.yz_line.create_tangent_circle_from_center(self.b_pt)
         self.tooth_tip_locator = my_trig.line_from_pt_angle_len(
             self.center_pt, 90 + (180 / self.n_number_of_teeth), working_length
         )
@@ -150,16 +150,21 @@ class Sprocket:
             self.tooth_tip_locator, 1
         )
         #
+
         my_trig.GeometricElement.set_default_layer(my_trig.LAYER_TOOLPATH)
         # self.x_y_e_arc is first part of tooth
-        self.x_y_e_arc = my_trig.arc_from_points(
+        self.x_y_e_arc = my_trig.arc_from_points_and_radius(
             self.cy_line.p2, self.x_pt, self.e_length, 3
         )
+        """
         self.tooth_arc_2 = my_trig.arc_from_circle_and_points(
             self.b_circle,
-            self.b_circle.point_at_line_intersection(self.yz_line, 1),
+            self.x_y_e_arc.p2,
             self.b_circle.point_at_line_intersection(self.tooth_tip_locator, 1),
-        )
+        ) """
+        self.tooth_arc_2 = my_trig.arc_from_points_and_center(self.x_y_e_arc.p1,
+                    self.b_circle.point_at_line_intersection(self.tooth_tip_locator, 1),
+                    self.b_circle.c)
         arc_1_mirror = self.x_y_e_arc.mirror_line(self.tooth_tip_locator)
         arc_2_mirror = self.tooth_arc_2.mirror_line(self.tooth_tip_locator)
         print(f"pr={self.pr_pitch_radius}, m={self.m_offset} t={self.t_offset}")
@@ -182,6 +187,7 @@ if __name__ == "__main__":
     module = 2.5
     pressure_angle = 20.0
     draw_layers = my_trig.LAYER_TOOLPATH
+    draw_layers = None
     patches = my_trig.GeometricElement.get_all_patches(draw_layers=draw_layers)
     fig, ax = plt.subplots(figsize=(7, 7))
     pc = PatchCollection(patches, match_original=True)

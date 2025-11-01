@@ -72,7 +72,7 @@ def test_center_from_points():
     assert fclose(result_c.y, c.y)
 
 
-def test_arc_from_points():
+def test_arc_from_points_and_radius():
     # center on origin, radius is
     #
     c = my_trig.Point(0.0, 0.0)
@@ -82,7 +82,7 @@ def test_arc_from_points():
     p1 = my_trig.Point(r * math.sin(math.radians(a1)), r * math.cos(math.radians(a1)))
     a2 = 40
     p2 = my_trig.Point(r * math.sin(math.radians(a2)), r * math.cos(math.radians(a2)))
-    arc = my_trig.arc_from_points(p1, p2, r, q)
+    arc = my_trig.arc_from_points_and_radius(p1, p2, r, q)
     assert fclose(arc.c.x, c.x)
     assert fclose(arc.c.y, c.y)
     assert fclose(arc.r, r)
