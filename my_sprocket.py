@@ -4,6 +4,7 @@
 #
 
 import math
+import sys
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.patches import Polygon, Circle, FancyArrowPatch, Arc
@@ -203,8 +204,8 @@ class Sprocket:
 
 
 def create_svg(o):
-    x_width = 100
-    y_width = 100
+    x_width = 500
+    y_width = 500
     my_trig.GeometricElement.default_drawing.set_coordinate_adjustments(
         x_width, y_width
     )
@@ -256,4 +257,7 @@ def create_matplotlib(o):
 
 if __name__ == "__main__":
     o = Sprocket(ansi_chain_type="25", n_number_of_teeth=8)
-    create_svg(o)
+    if sys.argv[1] == "svg":
+        create_svg(o)
+    else:
+        create_matplotlib(o)

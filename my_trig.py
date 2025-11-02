@@ -463,8 +463,9 @@ class Arc(GeometricElement):
             String with SVG path commands
         """
         # Convert angles to radians
-        start_rad = math.radians(self.a1)
-        end_rad = math.radians(self.a2)
+        # SVG draws in oposite direction
+        start_rad = math.radians(self.a2)
+        end_rad = math.radians(self.a1)
 
         # Calculate start and end points
         start_x = self.c.x + self.r * math.cos(start_rad)
@@ -483,11 +484,16 @@ class Arc(GeometricElement):
         angle_diff = (self.a2 - self.a1) % 360
         large_arc = 1 if angle_diff > 180 else 0
 
-        # Set sweep for counter clockwise
+        # SVG seems to always draw clockwise. The definition
+        # of sweep seems to imply a change in that but
+        # it seems like it is just a hint to locate the center.
         sweep = 0
 
         # Build the path: Move to start, then Arc to end
-        path_data = f"M {start_x},{start_y} A {svg_r},{svg_r} 0 {large_arc},{sweep} {end_x},{end_y}"
+        # capital A means absolute coordinates
+        # start point is "current location", requiring M
+        # A rx ry x-axis-rotation large-arc-flag sweep-flag x y)+
+        path_data = f"M {start_x},{start_y} A {svg_r},{svg_r} 0 {large_arc} {sweep} {end_x},{end_y}"
 
         return path_data
 
