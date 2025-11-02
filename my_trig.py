@@ -76,11 +76,13 @@ class Drawing:
             patches.append(this_element.draw_patch())
         return patches
 
-    def print_elements(self):
+    def print_elements(self, named_only=True):
         for this_layer in self.layers_used.values():
             print("")
             print(f"Layer {this_layer.name}")
             for this_element in self.drawing_elements:
+                if named_only and (this_element.name is None):
+                    continue
                 if this_element.layer is not this_layer:
                     continue
                 desc = [this_element.__class__.__name__]
@@ -129,6 +131,17 @@ class GeometricElement:
     def set_default_layer(cls, layer, color=None):
         return cls.default_drawing.set_default_layer(layer, color=color)
 
+    def named_arguments(self, specified_args=None):
+        argv = {}
+        for this_arg in GeometricElement.__slots__:
+            if this_arg == "name":
+                # don't duplicate the name
+                continue
+            argv[this_arg] = getattr(self, this_arg)
+        if specified_args is not None:
+            argv.update(specified_args)
+        return argv
+
 
 #
 # Point Functions and class
@@ -147,7 +160,7 @@ class Point:
         self.y = float(y)
 
     def __str__(self):
-        return f"({self.x},{self.y})"
+        return f"({self.x:.4f},{self.y:.4f})"
 
     def as_tuple(self):
         return (self.x, self.y)
@@ -225,27 +238,29 @@ class Point:
 #
 
 
-def arc_from_points_and_radius(p1, p2, r, q):
+def arc_from_points_and_radius(p1, p2, r, q, **argv):
     c = center_from_points(p1, p2, r, q)
     a1 = angle_from_center(p1, c)
     a2 = angle_from_center(p2, c)
-    return Arc(c, r, a1, a2)
+    return Arc(c, r, a1, a2, **argv)
 
-def arc_from_points_and_center(p1, p2, c):
+
+def arc_from_points_and_center(p1, p2, c, **argv):
+    print(f"arc_from_points_and_center({p1}, {p2}, {c}, {argv})")
     # maybe should check that p2->c also equals r
     r = distance_between_points(p1, c)
     a1 = angle_from_center(p1, c)
     a2 = angle_from_center(p2, c)
-    return Arc(c, r, a1, a2)
+    return Arc(c, r, a1, a2, **argv)
 
 
-def arc_from_circle_and_points(c, p1, p2):
+def arc_from_circle_and_points(c, p1, p2, **argv):
     a1 = angle_from_center(p1, c.c)
     a2 = angle_from_center(p2, c.c)
-    return Arc(c.c, c.r, a1, a2)
+    return Arc(c.c, c.r, a1, a2, **argv)
 
 
-def arc_from_points_and_radius_and_height(p1, p2, arc_height, layer=None, color=None):
+def arc_from_points_and_radius_and_height(p1, p2, arc_height, **argv):
     """Create an Arc or Line from two points and arc height.
 
     Arc height is the perpendicular distance from the chord midpoint to the arc.
@@ -312,15 +327,15 @@ def arc_from_points_and_radius_and_height(p1, p2, arc_height, layer=None, color=
     a1 = angle_from_center(p1, center)
     a2 = angle_from_center(p2, center)
 
-    return Arc(center, radius, a1, a2, layer, color)
+    return Arc(center, radius, a1, a2, **argv)
 
 
 class Arc(GeometricElement):
     __slots__ = ("c", "r", "a1", "a2")
 
-    def __init__(self, c, r, a1, a2, layer=None, color=None):
+    def __init__(self, c, r, a1, a2, **argv):
         # angles are in degrees
-        super().__init__(layer, color)
+        super().__init__(**argv)
         self.c = c
         self.r = r
         self.a1 = a1
@@ -385,7 +400,7 @@ class Arc(GeometricElement):
             new_a2 += 360
         return Arc(new_center, self.r, new_a1, new_a2, self.layer, self.color)
 
-    def mirror_line(self, axis_line):
+    def mirror_line(self, axis_line, **argv):
         """Mirror arc across an arbitrary line.
 
         Args:
@@ -407,9 +422,9 @@ class Arc(GeometricElement):
         new_a1 = angle_from_center(mirrored_p2, new_center)  # Note: p2 becomes new p1
         new_a2 = angle_from_center(mirrored_p1, new_center)  # Note: p1 becomes new p2
 
-        return Arc(new_center, self.r, new_a1, new_a2, self.layer, self.color)
+        return Arc(new_center, self.r, new_a1, new_a2, **self.named_arguments(argv))
 
-    def rotate(self, center, angle_degrees):
+    def rotate(self, center, angle_degrees, **argv):
         """Rotate arc around center by angle (in degrees, counterclockwise)."""
         new_center = self.c.rotate(center, angle_degrees)
         # Rotate the arc's angles
@@ -424,7 +439,7 @@ class Arc(GeometricElement):
             new_a1 += 360
         while new_a2 < 0:
             new_a2 += 360
-        return Arc(new_center, self.r, new_a1, new_a2, self.layer, self.color)
+        return Arc(new_center, self.r, new_a1, new_a2, **self.named_arguments(argv))
 
 
 #
@@ -441,6 +456,7 @@ def angle_from_center(p, c):
     # atan2 returns -180 to 180, convert to 0-360
     if angle_deg < 0:
         angle_deg += 360
+    print(f"angle_from_center({p}, {c}) -> {angle_deg}")
     return angle_deg
 
 
@@ -485,8 +501,8 @@ def relative_quadrant(c, p):
 class Circle(GeometricElement):
     __slots__ = ("c", "r")
 
-    def __init__(self, c, r, layer=None, color=None):
-        super().__init__(layer, color)
+    def __init__(self, c, r, **argv):
+        super().__init__(**argv)
         self.c = c
         self.r = r
 
@@ -692,18 +708,18 @@ class Circle(GeometricElement):
 #
 
 
-def line_from_pt_line_angle(p1, line, angle, line_len, layer=None, color=None):
+def line_from_pt_line_angle(p1, line, angle, line_len, **argv):
     a = line.slope_degrees() + angle
-    return line_from_pt_angle_len(p1, a, line_len, layer, color)
+    return line_from_pt_angle_len(p1, a, line_len, **argv)
 
 
-def line_from_pt_angle_len(p1, a, line_len, layer=None, color=None):
+def line_from_pt_angle_len(p1, a, line_len, **argv):
     # m = math.tan(math.radians(a)) * 100
     p2 = Point(
         p1.x + (math.cos(math.radians(a)) * line_len),
         p1.y + (math.sin(math.radians(a)) * line_len),
     )
-    return Line(p1, p2, layer, color)
+    return Line(p1, p2, **argv)
 
 
 def slope(p1, p2):
@@ -718,8 +734,8 @@ def slope(p1, p2):
 class Line(GeometricElement):
     __slots__ = ("m", "p1", "p2")
 
-    def __init__(self, p1, p2, layer=None, color=None):
-        super().__init__(layer, color)
+    def __init__(self, p1, p2, **argv):
+        super().__init__(**argv)
         self.p1 = p1
         self.p2 = p2
         self.m = slope(p1, p2)

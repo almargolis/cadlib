@@ -26,6 +26,14 @@ def test_distance_between_points():
     assert fclose(d, 2.82842712475)
 
 
+def test_angle_from_center():
+    # this tests for a specific problem with sprocket
+    c = my_trig.Point(0.0000, 1.1958)
+    p = my_trig.Point(-0.0531, 1.1558)
+    result_a = my_trig.angle_from_center(p, c)
+    assert result_a == 0
+
+
 def test_angle_from_vertices():
     # 45-45-90
     p1 = my_trig.Point(5, 0)

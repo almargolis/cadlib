@@ -41,7 +41,7 @@ class Sprocket:
         "sd_ds_seating_curve_diameter",
         "sr_r_seating_curve_radius",
         "t_offset",
-        "tooth_arc_2",
+        "tooth_arc_3",
         "tooth_tip_locator",
         "v_offset",
         "w_offset",
@@ -73,7 +73,9 @@ class Sprocket:
         )
         self.center_pt = my_trig.Point(0, 0)
         self.pr_pitch_radius = self.pd_pitch_diameter / 2.0
-        self.pc_pitch_circle = my_trig.Circle(self.center_pt, self.pr_pitch_radius)
+        self.pc_pitch_circle = my_trig.Circle(
+            self.center_pt, self.pr_pitch_radius, color="blue"
+        )
         self.sd_ds_seating_curve_diameter = (1.0005 * self.dr_roller_diameter) + 0.003
         self.sr_r_seating_curve_radius = self.sd_ds_seating_curve_diameter / 2.0
         working_length = self.pr_pitch_radius + (self.sd_ds_seating_curve_diameter * 2)
@@ -95,7 +97,9 @@ class Sprocket:
             ),
         )
         self.sc_seating_circle = my_trig.Circle(
-            my_trig.Point(0, self.pr_pitch_radius), self.sr_r_seating_curve_radius
+            my_trig.Point(0, self.pr_pitch_radius),
+            self.sr_r_seating_curve_radius,
+            name="seating_circle",
         )
         self.m_offset = (
             0.8
@@ -132,7 +136,7 @@ class Sprocket:
         )
         self.x_pt = self.sc_seating_circle.point_at_line_intersection(self.cx_line, 3)
         self.cy_line = my_trig.line_from_pt_angle_len(
-            self.c_pt, self.a_angle - self.b_angle, -self.e_length
+            self.c_pt, self.a_angle - self.b_angle, -self.e_length, name="cy_line"
         )
         self.y_pt = self.cy_line.p2
         self.yz_line = my_trig.line_from_pt_line_angle(
@@ -150,59 +154,77 @@ class Sprocket:
             self.tooth_tip_locator, 1
         )
         #
+        self.teeth(self.n_number_of_teeth - 1)
 
+        my_trig.GeometricElement.print_elements()
+
+    def teeth(self, copies):
+        tooth_angle = 360 / self.n_number_of_teeth
         my_trig.GeometricElement.set_default_layer(my_trig.LAYER_TOOLPATH)
         # self.x_y_e_arc is first part of tooth
         self.x_y_e_arc = my_trig.arc_from_points_and_radius(
-            self.cy_line.p2, self.x_pt, self.e_length, 3
+            self.cy_line.p2, self.x_pt, self.e_length, 3, name="arc2", color="green"
         )
-        """
-        self.tooth_arc_2 = my_trig.arc_from_circle_and_points(
-            self.b_circle,
+        tooth_arc1 = my_trig.arc_from_points_and_center(
             self.x_y_e_arc.p2,
+            self.sc_seating_circle.point_at_angle(270),
+            self.sc_seating_circle.c,
+            name="arc1",
+            color="red",
+        )
+        self.tooth_arc_3 = my_trig.arc_from_points_and_center(
+            self.x_y_e_arc.p1,
             self.b_circle.point_at_line_intersection(self.tooth_tip_locator, 1),
-        ) """
-        self.tooth_arc_2 = my_trig.arc_from_points_and_center(self.x_y_e_arc.p1,
-                    self.b_circle.point_at_line_intersection(self.tooth_tip_locator, 1),
-                    self.b_circle.c)
-        arc_1_mirror = self.x_y_e_arc.mirror_line(self.tooth_tip_locator)
-        arc_2_mirror = self.tooth_arc_2.mirror_line(self.tooth_tip_locator)
-        print(f"pr={self.pr_pitch_radius}, m={self.m_offset} t={self.t_offset}")
-        print(f"sr={self.sr_r_seating_curve_radius} c={self.c_pt}")
-        print(f"b  {self.b_circle} V={self.v_offset} W={self.w_offset}")
-        print(f"a/ {self.a_angle}")
-        print(f"cx {self.cx_line}")
-        print(f"b/ {self.b_angle}")
-        print(f"E  {self.e_length}")
-        print(f"cy={self.cy_line} x_y_arc={self.x_y_e_arc}")
-        print(f"arc2={self.tooth_arc_2}")
-        print("******")
-        my_trig.GeometricElement.print_elements()
+            self.b_circle.c,
+            name="arc3",
+            color="blue",
+        )
+        arc1_mirrored = tooth_arc1.mirror_line(self.tooth_tip_locator)
+        arc2_mirrored = self.x_y_e_arc.mirror_line(self.tooth_tip_locator)
+        arc3_mirrored = self.tooth_arc_3.mirror_line(self.tooth_tip_locator)
+
+        loop_ct = 0
+        while loop_ct < copies:
+            loop_ct += 1
+            rotation_angle = loop_ct * tooth_angle
+            print(f"  Tooth {loop_ct}: rotating by {rotation_angle}°")
+
+            # Rotate all 6 arcs that make up one tooth
+            rotated_arc1 = tooth_arc1.rotate(self.center_pt, rotation_angle)
+            rotated_arc2 = self.x_y_e_arc.rotate(self.center_pt, rotation_angle)
+            rotated_arc3 = self.tooth_arc_3.rotate(self.center_pt, rotation_angle)
+            rotated_arc1_mir = arc1_mirrored.rotate(self.center_pt, rotation_angle)
+            rotated_arc2_mir = arc2_mirrored.rotate(self.center_pt, rotation_angle)
+            rotated_arc3_mir = arc3_mirrored.rotate(self.center_pt, rotation_angle)
 
 
 if __name__ == "__main__":
-    o = Sprocket(ansi_chain_type="25", n_number_of_teeth=30)
-    # Example parameters
-    N = 18
-    module = 2.5
-    pressure_angle = 20.0
+    # Control variables
+    zoom_to_detail = False  # Set to True to zoom in on seating circle area
+    draw_layers = None  # Set to my_trig.LAYER_TOOLPATH to show only toolpath
     draw_layers = my_trig.LAYER_TOOLPATH
-    draw_layers = None
+
+    o = Sprocket(ansi_chain_type="25", n_number_of_teeth=8)
     patches = my_trig.GeometricElement.get_all_patches(draw_layers=draw_layers)
     fig, ax = plt.subplots(figsize=(7, 7))
     pc = PatchCollection(patches, match_original=True)
     ax.add_collection(pc)
     ax.set_aspect("equal")
 
-    # Zoom in on seating circle area (3x diameter)
-    view_size = 3 * o.sc_seating_circle.r
-    cx = o.sc_seating_circle.c.x
-    cy = o.sc_seating_circle.c.y
-    ax.set_xlim(cx - view_size, cx + view_size)
-    ax.set_ylim(cy - view_size, cy + view_size)
+    if zoom_to_detail:
+        # Zoom in on seating circle area (3x diameter)
+        view_size = 3 * o.sc_seating_circle.r
+        cx = o.sc_seating_circle.c.x
+        cy = o.sc_seating_circle.c.y
+        ax.set_xlim(cx - view_size, cx + view_size)
+        ax.set_ylim(cy - view_size, cy + view_size)
+    else:
+        # Show full sprocket - auto-scale with some padding
+        ax.autoscale()
+        ax.margins(0.1)
 
     ax.set_title(
-        f"Sprocket (involute teeth) — N={N}, module={module}, pressure={pressure_angle}°"
+        f"Sprocket — N={o.n_number_of_teeth}, ANSI Chain Type {o.ansi_chain_type}"
     )
     ax.set_xlabel("x")
     ax.set_ylabel("y")
