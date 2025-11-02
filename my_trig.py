@@ -33,14 +33,30 @@ class Drawing:
     """
 
     __slots__ = (
+        "coordinate_int",
+        "coordinate_invert_y",
+        "coordinate_new_max_y",
+        "coordinate_shift_x",
+        "coordinate_shift_y",
+        "coordinate_scale",
         "default_color",
         "default_layer",
         "drawing_elements",
         "element_names",
+        "ext_min_x",
+        "ext_max_x",
+        "ext_min_y",
+        "ext_max_y",
         "layers_used",
     )
 
     def __init__(self, default_layer=None, default_color=None):
+        self.coordinate_int = None
+        self.coordinate_invert_y = None
+        self.coordinate_new_max_y = None
+        self.coordinate_shift_x = None
+        self.coordinate_shift_y = None
+        self.coordinate_scale = None
         self.default_layer = (
             default_layer if default_layer is not None else LAYER_CONSTRUCTION
         )
@@ -50,6 +66,10 @@ class Drawing:
         self.drawing_elements = []
         self.element_names = {}
         self.layers_used = {}
+        self.ext_min_x = 0
+        self.ext_max_x = 0
+        self.ext_min_y = 0
+        self.ext_max_y = 0
 
     def append_element(self, element):
         if element.name is not None:
@@ -58,6 +78,67 @@ class Drawing:
             self.element_names[element.name] = element
         self.drawing_elements.append(element)
         self.layers_used[element.layer.name] = element.layer
+
+    def check_extent(self, p, r=0):
+        x_low = p.x - r
+        x_high = p.x + r
+        y_low = p.y - r
+        y_high = p.y + r
+        if x_low < self.ext_min_x:
+            self.ext_min_x = x_low
+        elif x_high > self.ext_max_x:
+            self.ext_max_x = x_high
+        if y_low < self.ext_min_y:
+            self.ext_min_y = y_low
+        elif y_high > self.ext_max_y:
+            self.ext_max_x = y_high
+
+    def set_coordinate_adjustments(self, x, y, return_int=True, invert_y=True):
+        # Margin should maybe be user specified in case
+        # no margin is wanted or a specific post-scaling
+        # margin is desired.
+        # Margin is both to be visually satisfying and to
+        # allow space in casse extent calculation is wrong.
+        # It should maybe be reviewed after scaling is
+        # calculated for the first time. Potentially
+        # the margin gets scaled down to invisibility.
+        # if the margin gets refined, the scaling would
+        # have to be adjusted.
+        self.coordinate_invert_y = invert_y
+        self.coordinate_int = return_int
+        self.coordinate_new_max_y = y
+        extent_width = abs(self.ext_max_x - self.ext_min_x)
+        extent_height = abs(self.ext_max_y - self.ext_min_y)
+        margin_x = extent_width * 0.05
+        margin_y = extent_height * 0.05
+        self.coordinate_shift_x = margin_x - self.ext_min_x
+        self.coordinate_shift_y = margin_y - self.ext_min_y
+        scale_x = x / (extent_width + (margin_x * 2))
+        scale_y = y / (extent_height + (margin_y * 2))
+        self.coordinate_scale = min(scale_x, scale_y)
+
+    def scale_x(self, x):
+        new_x = (x + self.coordinate_shift_x) * self.coordinate_scale
+        if self.coordinate_int:
+            return int(round(new_x))
+        else:
+            return new_x
+
+    def scale_y(self, y):
+        new_y = (y + self.coordinate_shift_y) * self.coordinate_scale
+        if self.coordinate_int:
+            new_y = int(round(new_y))
+        if self.coordinate_invert_y:
+            new_y = abs(new_y - self.coordinate_new_max_y)
+        return new_y
+
+    def scale_r(self, r):
+        # scales any dimension
+        new_r = r * self.coordinate_scale
+        if self.coordinate_int:
+            return int(round(new_r))
+        else:
+            return new_r
 
     def set_default_layer(self, layer, color=None):
         self.default_layer = layer
@@ -99,7 +180,7 @@ class GeometricElement:
     Provides layer and color management with class-level defaults.
     """
 
-    __slots__ = ("color", "layer", "name")
+    __slots__ = ("color", "drawing", "layer", "name")
 
     # Class attributes for defaults
     default_drawing = Drawing()
@@ -114,6 +195,7 @@ class GeometricElement:
         this_drawing = (
             drawing if drawing is not None else self.__class__.default_drawing
         )
+        self.drawing = this_drawing
         self.layer = layer if layer is not None else this_drawing.default_layer
         self.color = color if color is not None else this_drawing.default_color
         self.name = name
@@ -340,6 +422,7 @@ class Arc(GeometricElement):
         self.r = r
         self.a1 = a1
         self.a2 = a2
+        self.drawing.check_extent(c, r)
 
     def __str__(self):
         return f"[{self.c} r={self.r} {self.a1}->{self.a2} {self.p1}->{self.p2}]"
@@ -371,6 +454,42 @@ class Arc(GeometricElement):
             color=self.color,
             linestyle="-",
         )
+
+    def draw_svg_path(self):
+        """
+        Convert arc definition to SVG path commands.
+
+        Returns:
+            String with SVG path commands
+        """
+        # Convert angles to radians
+        start_rad = math.radians(self.a1)
+        end_rad = math.radians(self.a2)
+
+        # Calculate start and end points
+        start_x = self.c.x + self.r * math.cos(start_rad)
+        start_y = self.c.y + self.r * math.sin(start_rad)
+        end_x = self.c.x + self.r * math.cos(end_rad)
+        end_y = self.c.y + self.r * math.sin(end_rad)
+
+        # Convert to SVG coordinates
+        start_x = self.drawing.scale_x(start_x)
+        start_y = self.drawing.scale_x(start_y)
+        end_x = self.drawing.scale_x(end_x)
+        end_y = self.drawing.scale_x(end_y)
+        svg_r = self.drawing.scale_r(self.r)
+
+        # Determine if we need the large arc flag
+        angle_diff = (self.a2 - self.a1) % 360
+        large_arc = 1 if angle_diff > 180 else 0
+
+        # Set sweep for counter clockwise
+        sweep = 0
+
+        # Build the path: Move to start, then Arc to end
+        path_data = f"M {start_x},{start_y} A {svg_r},{svg_r} 0 {large_arc},{sweep} {end_x},{end_y}"
+
+        return path_data
 
     def mirror_x(self, x_axis):
         """Mirror arc across vertical line at x=x_axis."""
@@ -505,6 +624,7 @@ class Circle(GeometricElement):
         super().__init__(**argv)
         self.c = c
         self.r = r
+        self.drawing.check_extent(c, r)
 
     def __str__(self):
         return f"[{self.c} r={self.r}]"
@@ -739,6 +859,8 @@ class Line(GeometricElement):
         self.p1 = p1
         self.p2 = p2
         self.m = slope(p1, p2)
+        self.drawing.check_extent(p1)
+        self.drawing.check_extent(p2)
 
     def __str__(self):
         return f"[{self.p1}, {self.p2}, {self.m}]"

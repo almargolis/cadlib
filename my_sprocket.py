@@ -8,6 +8,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.patches import Polygon, Circle, FancyArrowPatch, Arc
 from matplotlib.collections import PatchCollection
+import svgwrite
+
 
 import my_trig
 
@@ -165,6 +167,7 @@ class Sprocket:
         self.x_y_e_arc = my_trig.arc_from_points_and_radius(
             self.cy_line.p2, self.x_pt, self.e_length, 3, name="arc2", color="green"
         )
+
         tooth_arc1 = my_trig.arc_from_points_and_center(
             self.x_y_e_arc.p2,
             self.sc_seating_circle.point_at_angle(270),
@@ -179,6 +182,7 @@ class Sprocket:
             name="arc3",
             color="blue",
         )
+
         arc1_mirrored = tooth_arc1.mirror_line(self.tooth_tip_locator)
         arc2_mirrored = self.x_y_e_arc.mirror_line(self.tooth_tip_locator)
         arc3_mirrored = self.tooth_arc_3.mirror_line(self.tooth_tip_locator)
@@ -198,13 +202,32 @@ class Sprocket:
             rotated_arc3_mir = arc3_mirrored.rotate(self.center_pt, rotation_angle)
 
 
-if __name__ == "__main__":
+def create_svg(o):
+    x_width = 100
+    y_width = 100
+    my_trig.GeometricElement.default_drawing.set_coordinate_adjustments(
+        x_width, y_width
+    )
+    dwg = svgwrite.Drawing("arcs.svg", size=(f"{x_width}px", f"{y_width}px"))
+
+    for this_element in my_trig.GeometricElement.default_drawing.drawing_elements:
+        if not isinstance(this_element, my_trig.Arc):
+            continue
+        if this_element.layer is not my_trig.LAYER_TOOLPATH:
+            continue
+        path_data = this_element.draw_svg_path()
+        path = dwg.path(
+            d=path_data, fill="none", stroke=this_element.color, stroke_width=3
+        )
+        dwg.add(path)
+    dwg.save()
+
+
+def create_matplotlib(o):
     # Control variables
     zoom_to_detail = False  # Set to True to zoom in on seating circle area
     draw_layers = None  # Set to my_trig.LAYER_TOOLPATH to show only toolpath
     draw_layers = my_trig.LAYER_TOOLPATH
-
-    o = Sprocket(ansi_chain_type="25", n_number_of_teeth=8)
     patches = my_trig.GeometricElement.get_all_patches(draw_layers=draw_layers)
     fig, ax = plt.subplots(figsize=(7, 7))
     pc = PatchCollection(patches, match_original=True)
@@ -229,3 +252,8 @@ if __name__ == "__main__":
     ax.set_xlabel("x")
     ax.set_ylabel("y")
     plt.show()
+
+
+if __name__ == "__main__":
+    o = Sprocket(ansi_chain_type="25", n_number_of_teeth=8)
+    create_svg(o)
