@@ -96,3 +96,34 @@ def test_arc_from_points_and_radius():
     assert fclose(arc.r, r)
     assert fclose(arc.a1, a1)
     assert fclose(arc.a2, a2)
+
+
+def test_point_at_line_intersection():
+    hub_locator = my_trig.Circle(my_trig.Point(0, 0), 0.1875)
+    left_key = my_trig.Line(
+        my_trig.Point(-0.0625, 0.0000), my_trig.Point(-0.0625, 0.7500)
+    )
+    corners = hub_locator.point_at_line_intersection(left_key)
+    print(corners[0], corners[1])
+    assert corners[0].x == left_key.p1.x
+    assert fclose(corners[0].y, 0.17677)
+    corner = hub_locator.point_at_line_intersection(left_key, 2)
+    angle = my_trig.angle_from_center(corner, hub_locator.c)
+    print(corner, angle)
+    assert fclose(angle, 109.471220)
+
+
+def test_all_points_of_line_intersection():
+    test_c = my_trig.Circle(my_trig.Point(5, 5), 5)
+    test_l = my_trig.Line(my_trig.Point(0, 0), my_trig.Point(10, 10))
+    result = test_c.all_points_of_line_intersection(test_l)
+    print([p.__str__() for p in result])
+    test_c = my_trig.Circle(my_trig.Point(5, 5), 5)
+    test_l = my_trig.Line(my_trig.Point(0, 0), my_trig.Point(0, 10))
+    result = test_c.all_points_of_line_intersection(test_l)
+    print([p.__str__() for p in result])
+    test_c = my_trig.Circle(my_trig.Point(6, 5), 5)
+    test_l = my_trig.Line(my_trig.Point(0, 0), my_trig.Point(0, 10))
+    result = test_c.all_points_of_line_intersection(test_l)
+    print([p.__str__() for p in result])
+    assert False

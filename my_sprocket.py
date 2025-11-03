@@ -124,8 +124,8 @@ class Sprocket:
             * self.dr_roller_diameter
             * math.cos(math.radians(180 / self.n_number_of_teeth))
         )
-        line_1_2_offset = self.line_1_2.move(-self.w_offset, 0)
-        line_3_4_offset = self.line_3_4.move(0, -self.v_offset)
+        line_1_2_offset = self.line_1_2.create_offset_line(-self.w_offset, 0)
+        line_3_4_offset = self.line_3_4.create_offset_line(0, -self.v_offset)
         self.b_pt = line_1_2_offset.point_at_line_intersection(line_3_4_offset)
         self.c_pt = my_trig.Point(
             (self.center_pt.x + self.m_offset),
@@ -157,11 +157,50 @@ class Sprocket:
             self.tooth_tip_locator, 1
         )
         #
-        self.teeth(self.n_number_of_teeth - 1)
+        self.draw_teeth(self.n_number_of_teeth - 1)
+        self.draw_hub()
 
         my_trig.GeometricElement.print_elements()
 
-    def teeth(self, copies):
+    def draw_hub(self):
+        key_dimensions = 1 / 8
+        hub_diamiter = 3 / 8
+        hub_locator = my_trig.Circle(
+            self.center_pt, hub_diamiter / 2, layer=my_trig.LAYER_CONSTRUCTION
+        )
+        left_key_locator = my_trig.line_from_pt_offsets_angle_len(
+            self.center_pt,
+            -key_dimensions / 2,
+            0,
+            90,
+            hub_diamiter + key_dimensions * 3,
+            **hub_locator.named_arguments(),
+        )
+        right_key_locator = left_key_locator.create_offset_line(key_dimensions, 0)
+        key_left_corner = hub_locator.point_at_line_intersection(left_key_locator, 2)
+        print(f"key_left_corner {key_left_corner}")
+        key_left_angle = my_trig.angle_from_center(key_left_corner, hub_locator.c)
+        key_right_corner = hub_locator.point_at_line_intersection(right_key_locator, 1)
+        key_right_angle = my_trig.angle_from_center(key_right_corner, hub_locator.c)
+        print(f"Hub {hub_locator}")
+        print(f"KeyLeft {left_key_locator}, {key_left_corner}, {key_left_angle}")
+        print(f"KeyRight {right_key_locator}, {key_right_corner}, {key_right_angle}")
+        my_trig.Arc(
+            self.center_pt,
+            hub_diamiter / 2,
+            key_left_angle,
+            key_right_angle,
+            name="hub arc",
+        )
+        key_left_side = my_trig.line_from_pt_angle_len(
+            key_left_corner, 270, key_dimensions
+        )
+        key_right_side = my_trig.line_from_pt_angle_len(
+            key_right_corner, 270, key_dimensions
+        )
+        my_trig.Line(key_left_side.p2, key_right_side.p2)
+
+    def draw_teeth(self, copies):
         tooth_angle = 360 / self.n_number_of_teeth
         my_trig.GeometricElement.set_default_layer(my_trig.LAYER_TOOLPATH)
         # self.x_y_e_arc is first part of tooth

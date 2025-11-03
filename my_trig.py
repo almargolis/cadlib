@@ -444,16 +444,19 @@ class Arc(GeometricElement):
         return Point(x, y)
 
     def draw_patch(self):
-        return matplot_patch.Arc(
-            self.c.as_tuple(),
-            2 * self.r,
-            2 * self.r,
-            theta1=self.a1,
-            theta2=self.a2,
-            linewidth=2,
-            color=self.color,
-            linestyle="-",
-        )
+        try:
+            return matplot_patch.Arc(
+                self.c.as_tuple(),
+                2 * self.r,
+                2 * self.r,
+                theta1=self.a1,
+                theta2=self.a2,
+                linewidth=2,
+                color=self.color,
+                linestyle="-",
+            )
+        except:
+            print(self.__str__())
 
     def draw_svg_path(self):
         """
@@ -649,7 +652,20 @@ class Circle(GeometricElement):
         y = self.c.y + self.r * math.sin(angle_rad)
         return Point(x, y)
 
-    def point_at_line_intersection(self, line, q=None):
+    def point_at_line_intersection(self, line, q):
+        result = self.all_points_of_line_intersection(line)
+        if len(result) == 0:
+            return None
+        if len(result) == 1:
+            # if only one intersection, ignore q
+            return result[0]
+        if relative_quadrant(self.c, result[0]) == q:
+            return result[0]
+        if relative_quadrant(self.c, result[1]) == q:
+            return result[1]
+        return None
+
+    def all_points_of_line_intersection(self, line, tol=1e-12):
         """
         Find intersection point(s) of circle with a line.
         This method by claude code.
@@ -662,10 +678,54 @@ class Circle(GeometricElement):
         Returns:
             Point if q is specified, otherwise tuple of (Point, Point) or None if no intersection
         """
+        print(f"Circle.point_at_line_intersection({line}) {self.__str__()}")
+        # https://mathworld.wolfram.com/Circle-LineIntersection.html
+        # with help from ChatGPT
+
+        # Translate coordinates so circle center is at the origin
+        x1, y1 = line.p1.x - self.c.x, line.p1.y - self.c.y
+        x2, y2 = line.p2.x - self.c.x, line.p2.y - self.c.y
+
+        dx = x2 - x1
+        dy = y2 - y1
+        dr2 = dx * dx + dy * dy
+        dr = math.sqrt(dr2)
+        D = x1 * y2 - x2 * y1
+
+        # Discriminant
+        delta = self.r * self.r * dr2 - D * D
+        print("discriminant", delta)
+        if delta < -tol:
+            # No intersection
+            return []
+
+        # Clamp small negative values to zero (due to rounding)
+        if abs(delta) < tol:
+            delta = 0.0
+
+        sqrt_delta = math.sqrt(delta)
+        sgn_dy = 1 if dy >= 0 else -1
+
+        # Intersection formulas from MathWorld
+        xs1 = (D * dy + sgn_dy * dx * sqrt_delta) / dr2
+        ys1 = (-D * dx + abs(dy) * sqrt_delta) / dr2
+        p1 = Point(xs1 + self.c.x, ys1 + self.c.y)
+
+        if delta == 0:
+            # Tangent — one intersection
+            return [p1]
+
+        xs2 = (D * dy - sgn_dy * dx * sqrt_delta) / dr2
+        ys2 = (-D * dx - abs(dy) * sqrt_delta) / dr2
+        p2 = Point(xs2 + self.c.x, ys2 + self.c.y)
+
+        return [p1, p2]
+
+        """
+        The claude code seems confused as is failing sometimes
         # Handle vertical line (undefined slope)
         if line.p1.x == line.p2.x:
-            x = line.p1.x
-            dx = x - self.c.x
+            dx = line.p1.x - self.c.x
             if abs(dx) > self.r:
                 return None
 
@@ -678,6 +738,7 @@ class Circle(GeometricElement):
                     if relative_quadrant(self.c, p) == q:
                         return p
                     return None
+                print(f"Circle.point_at_line_intersection() tangent {p}")
                 return p
 
             y_offset = math.sqrt(y_offset_squared)
@@ -710,6 +771,7 @@ class Circle(GeometricElement):
         if discriminant < -1e-10:  # Use epsilon for floating point comparison
             return None
 
+        print(f"Circle.point_at_line_intersection() TANGENT {A} {B} {C} {discriminant}")
         # Handle tangent case (discriminant ≈ 0)
         if abs(discriminant) < 1e-10:
             # Tangent: exactly one intersection point
@@ -736,6 +798,7 @@ class Circle(GeometricElement):
 
         p1 = Point(x1, y1)
         p2 = Point(x2, y2)
+        print(f"Circle.point_at_line_intersection() NORMAL {p1} {p2}")
 
         if q is not None:
             if relative_quadrant(self.c, p1) == q:
@@ -745,6 +808,7 @@ class Circle(GeometricElement):
             return None
 
         return (p1, p2)
+        """
 
     def create_tangent_circle_from_center(self, center_pt, tangency="external"):
         """
@@ -840,12 +904,17 @@ def line_from_pt_line_angle(p1, line, angle, line_len, **argv):
 
 
 def line_from_pt_angle_len(p1, a, line_len, **argv):
-    # m = math.tan(math.radians(a)) * 100
     p2 = Point(
         p1.x + (math.cos(math.radians(a)) * line_len),
         p1.y + (math.sin(math.radians(a)) * line_len),
     )
     return Line(p1, p2, **argv)
+
+
+def line_from_pt_offsets_angle_len(p1, offset_x, offset_y, a, line_len, **argv):
+    # often used to draw construction lines around cicle center
+    p1 = Point(p1.x + offset_x, p1.y + offset_y)
+    return line_from_pt_angle_len(p1, a, line_len, **argv)
 
 
 def slope(p1, p2):
@@ -871,12 +940,11 @@ class Line(GeometricElement):
     def __str__(self):
         return f"[{self.p1}, {self.p2}, {self.m}]"
 
-    def move(self, offset_x, offset_y):
+    def create_offset_line(self, offset_x, offset_y):
         return Line(
             Point(self.p1.x + offset_x, self.p1.y + offset_y),
             Point(self.p2.x + offset_x, self.p2.y + offset_y),
-            layer=self.layer,
-            color=self.color,
+            **self.named_arguments(),
         )
 
     def slope_degrees(self):
@@ -986,6 +1054,27 @@ class Line(GeometricElement):
             radius = numerator / denominator
 
         return Circle(center_pt, radius)
+
+    def draw_svg_path(self):
+        """
+        Convert arc definition to SVG path commands.
+
+        Returns:
+            String with SVG path commands
+        """
+
+        # Convert to SVG coordinates
+        start_x = self.drawing.scale_x(start_x)
+        start_y = self.drawing.scale_x(start_y)
+        end_x = self.drawing.scale_x(end_x)
+        end_y = self.drawing.scale_x(end_y)
+
+        # Build the path: Move to start, then Line to end
+        # capital L means absolute coordinates
+        # start point is "current location", requiring M
+        path_data = f"M {start_x},{start_y} A {end_x},{end_y}"
+
+        return path_data
 
     def draw_patch(self):
         return matplot_patch.FancyArrowPatch(
