@@ -3,7 +3,7 @@
 Test mirror_line method for mirroring across an arbitrary line axis.
 """
 
-import qdtrig
+import cadlib.qdtrig as qdtrig
 import matplotlib.pyplot as plt
 from matplotlib.collections import PatchCollection
 
@@ -13,7 +13,7 @@ center = qdtrig.Point(0, 0)
 # Create a tooth_tip_guide line at an angle (like a radial line for a tooth)
 tooth_angle = 90  # degrees from horizontal
 tooth_tip_guide = qdtrig.line_from_pt_angle_len(
-    center, tooth_angle, 15, layer=qdtrig.LAYER_CONSTRUCTION, color="gray"
+    center, tooth_angle, 15, layer=qdtrig.LAYER_CONSTRUCTION, stroke_color="gray"
 )
 
 print(f"Tooth tip guide: {tooth_tip_guide}")
@@ -22,9 +22,9 @@ print(f"  To: {tooth_tip_guide.p2}")
 
 # Create a half-tooth on one side (simplified with two arcs)
 # These arcs represent one side of a sprocket tooth
-arc1 = qdtrig.Arc(center, 10, 85, 90, layer=qdtrig.LAYER_TOOLPATH, color="blue")
+arc1 = qdtrig.Arc(center, 10, 85, 90, layer=qdtrig.LAYER_TOOLPATH, stroke_color="blue")
 
-arc2 = qdtrig.Arc(center, 10, 70, 85, layer=qdtrig.LAYER_TOOLPATH, color="green")
+arc2 = qdtrig.Arc(center, 10, 70, 85, layer=qdtrig.LAYER_TOOLPATH, stroke_color="green")
 
 print("\nOriginal half-tooth arcs:")
 print(f"  Arc 1: angles {arc1.a1:.1f}° to {arc1.a2:.1f}°")

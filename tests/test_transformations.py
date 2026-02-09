@@ -3,7 +3,7 @@
 Test and example of transformation methods in qdtrig for creating sprocket teeth.
 """
 
-import qdtrig
+import cadlib.qdtrig as qdtrig
 import matplotlib.pyplot as plt
 from matplotlib.collections import PatchCollection
 

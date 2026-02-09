@@ -3,7 +3,7 @@
 Test arc_from_points_and_radius_and_height function.
 """
 
-import qdtrig
+import cadlib.qdtrig as qdtrig
 import matplotlib.pyplot as plt
 from matplotlib.collections import PatchCollection
 
@@ -14,7 +14,7 @@ fig, axes = plt.subplots(2, 2, figsize=(12, 12))
 ax = axes[0, 0]
 p1 = qdtrig.Point(0, 0)
 p2 = qdtrig.Point(10, 0)
-arc1 = qdtrig.arc_from_points_and_radius_and_height(p1, p2, 2, color="blue")
+arc1 = qdtrig.arc_from_points_and_radius_and_height(p1, p2, 2, stroke_color="blue")
 
 print("Test 1: Positive arc height")
 print(f"  Arc: {arc1}")
@@ -34,7 +34,7 @@ ax.set_title("Positive arc_height = 2 (bulges left/up)")
 
 # Test case 2: Negative arc height (bulges right)
 ax = axes[0, 1]
-arc2 = qdtrig.arc_from_points_and_radius_and_height(p1, p2, -2, color="green")
+arc2 = qdtrig.arc_from_points_and_radius_and_height(p1, p2, -2, stroke_color="green")
 
 print("\nTest 2: Negative arc height")
 print(f"  Arc: {arc2}")
@@ -53,7 +53,7 @@ ax.set_title("Negative arc_height = -2 (bulges right/down)")
 
 # Test case 3: Large arc height (more curved)
 ax = axes[1, 0]
-arc3 = qdtrig.arc_from_points_and_radius_and_height(p1, p2, 5, color="red")
+arc3 = qdtrig.arc_from_points_and_radius_and_height(p1, p2, 5, stroke_color="red")
 
 print("\nTest 3: Large arc height")
 print(f"  Arc: {arc3}")
@@ -72,7 +72,7 @@ ax.set_title("Large arc_height = 5")
 
 # Test case 4: Small arc height (nearly straight) -> should return Line
 ax = axes[1, 1]
-arc4 = qdtrig.arc_from_points_and_radius_and_height(p1, p2, 0.5, color="purple")
+arc4 = qdtrig.arc_from_points_and_radius_and_height(p1, p2, 0.5, stroke_color="purple")
 
 print("\nTest 4: Small arc height")
 print(f"  Arc: {arc4}")

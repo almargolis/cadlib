@@ -3,7 +3,7 @@
 Test and example of the layer system in qdtrig.
 """
 
-import qdtrig
+import cadlib.qdtrig as qdtrig
 
 # The default layers are already created:
 # qdtrig.LAYER_CONSTRUCTION - for construction guides (gray)

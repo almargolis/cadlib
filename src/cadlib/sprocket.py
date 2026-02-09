@@ -12,7 +12,7 @@ from matplotlib.collections import PatchCollection
 import svgwrite
 
 
-import qdtrig
+from . import qdtrig
 
 # Quadrants are numbered counter clockwise
 # Angles are measured counter clockwise with zero on
@@ -319,9 +319,14 @@ def create_matplotlib(o):
     plt.show()
 
 
-if __name__ == "__main__":
+def main():
+    """CLI entry point for sprocket generation."""
     o = Sprocket(ansi_chain_type="25", n_number_of_teeth=8)
-    if sys.argv[1] == "svg":
+    if len(sys.argv) > 1 and sys.argv[1] == "svg":
         create_svg(o)
     else:
         create_matplotlib(o)
+
+
+if __name__ == "__main__":
+    main()

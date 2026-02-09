@@ -10,25 +10,32 @@ cadlib is a 2D CAD geometry library written in Python. It models manual drafting
 
 - Python 3.14, virtual environment in `cadlib.venv/`
 - Activate: `source cadlib.venv/bin/activate`
-- Dependencies: matplotlib, numpy, svgwrite (no pytest installed; tests run as scripts)
-- No build system or package manager config (no pyproject.toml, setup.py, etc.)
+- Build system: hatchling (configured in `pyproject.toml`)
+- Dependencies: matplotlib, numpy, svgwrite
+- Install for development: `pip install -e ".[dev]"`
 
 ## Running
 
 ```bash
+# Install in development mode
+source cadlib.venv/bin/activate && pip install -e ".[dev]"
+
 # Sprocket to SVG
-source cadlib.venv/bin/activate && python sprocket_cad.py svg
+cadlib-sprocket svg
 
 # Sprocket to matplotlib window
-source cadlib.venv/bin/activate && python sprocket_cad.py matplotlib
+cadlib-sprocket matplotlib
 
-# Test files (run individually, not via pytest)
-source cadlib.venv/bin/activate && python test_qdtrig.py
+# Run all tests
+pytest
+
+# Run individual test
+pytest tests/test_qdtrig.py
 ```
 
 ## Architecture
 
-### qdtrig.py — Core geometry library
+### src/cadlib/qdtrig.py — Core geometry library
 
 All geometry lives in this single module. Key classes:
 
@@ -44,7 +51,7 @@ Factory functions create geometry from various inputs:
 - `arc_from_points_and_radius()`, `arc_from_points_and_center()`, `arc_from_circle_and_points()`, `arc_from_points_and_radius_and_height()`
 - `line_from_pt_angle_len()`, `line_from_pt_line_angle()`, `line_from_pt_offsets_angle_len()`
 
-### sprocket_cad.py — Sprocket application
+### src/cadlib/sprocket.py — Sprocket application
 
 Implements ANSI sprocket geometry per the gearseds design specification. The `Sprocket` class:
 1. Computes pitch circle, seating circle, and tooth geometry from chain type and tooth count
@@ -52,6 +59,11 @@ Implements ANSI sprocket geometry per the gearseds design specification. The `Sp
 3. Mirrors across tooth centerline, then rotates copies around center
 4. Draws a keyed hub
 5. Outputs via `create_svg()` or `create_matplotlib()`
+6. CLI entry point: `cadlib-sprocket` (defined in pyproject.toml)
+
+### src/cadlib/__init__.py — Public API
+
+Re-exports all core primitives so users can write `from cadlib import Point, Arc, Line`.
 
 ### Important patterns
 
@@ -60,4 +72,3 @@ Implements ANSI sprocket geometry per the gearseds design specification. The `Sp
 - **Quadrant disambiguation**: `center_from_points()` and `point_at_line_intersection()` use a quadrant parameter `q` (1-4, counterclockwise from positive x/y) to pick among ambiguous solutions.
 - **SVG coordinate inversion**: Drawing.scale_y() inverts y for SVG (math coordinates are y-up, SVG is y-down).
 - **Angles everywhere in degrees**, 0-360 range, counterclockwise from positive x-axis.
-

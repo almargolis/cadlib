@@ -1,6 +1,6 @@
 import math
 
-import qdtrig
+import cadlib.qdtrig as qdtrig
 
 
 def test_angle_from_center():

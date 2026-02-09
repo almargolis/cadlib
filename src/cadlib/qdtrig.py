@@ -824,7 +824,7 @@ class Circle(GeometricElement):
             self.c.as_tuple(),
             self.r,
             fill=False,
-            color=self.color,
+            color=self.stroke_color,
             linewidth=0.7,
             linestyle="--",
         )
