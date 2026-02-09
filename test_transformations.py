@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """
-Test and example of transformation methods in drawgen for creating sprocket teeth.
+Test and example of transformation methods in qdtrig for creating sprocket teeth.
 """
 
-import drawgen
+import qdtrig
 import matplotlib.pyplot as plt
 from matplotlib.collections import PatchCollection
 
 # Setup: Create a simple tooth profile on one side
 # For this example, let's create two arcs representing one side of a tooth
 
-center = drawgen.Point(0, 0)
+center = qdtrig.Point(0, 0)
 tooth_count = 8
 tooth_angle = 360 / tooth_count  # For an 8-tooth sprocket
 tooth_height = 10
@@ -36,12 +36,12 @@ def repeat_arcs():
         )
 
 
-base_circle = drawgen.Circle(center, pitch_radius)
-tooth_right_edge_guide = drawgen.line_from_pt_angle_len(center, 90, top_extent)
-tooth_right_shoulder_guide = drawgen.line_from_pt_angle_len(
+base_circle = qdtrig.Circle(center, pitch_radius)
+tooth_right_edge_guide = qdtrig.line_from_pt_angle_len(center, 90, top_extent)
+tooth_right_shoulder_guide = qdtrig.line_from_pt_angle_len(
     center, 90 + (tooth_angle / 6), top_extent
 )
-tooth_tip_guide = drawgen.line_from_pt_angle_len(
+tooth_tip_guide = qdtrig.line_from_pt_angle_len(
     center, 90 + (tooth_angle / 2), top_extent
 )
 tooth_right_pt_1 = base_circle.point_at_line_intersection(tooth_right_edge_guide, 1)
@@ -52,19 +52,19 @@ tooth_tip_pt_1 = tooth_tip_guide.point_at_distance_from_p1(pitch_radius + tooth_
 
 
 # what we need to know is the endpoints of the arcs that form the tooh.
-# drawgen lets us model manual drafting style by drawing a line and
+# qdtrig lets us model manual drafting style by drawing a line and
 
 # Create two arcs on one side of a tooth (simplified example)
-drawgen.GeometricElement.set_default_layer(drawgen.LAYER_TOOLPATH)
-arc1 = drawgen.arc_from_points_and_radius_and_height(
+qdtrig.GeometricElement.set_default_layer(qdtrig.LAYER_TOOLPATH)
+arc1 = qdtrig.arc_from_points_and_radius_and_height(
     tooth_right_pt_1,
     tooth_right_shoulder_pt_1,
-    drawgen.distance_between_points(tooth_right_pt_1, tooth_right_shoulder_pt_1) * 0.1,
+    qdtrig.distance_between_points(tooth_right_pt_1, tooth_right_shoulder_pt_1) * 0.1,
 )
-arc2 = drawgen.arc_from_points_and_radius_and_height(
+arc2 = qdtrig.arc_from_points_and_radius_and_height(
     tooth_right_shoulder_pt_1,
     tooth_tip_pt_1,
-    drawgen.distance_between_points(tooth_right_shoulder_pt_1, tooth_tip_pt_1) * 0.1,
+    qdtrig.distance_between_points(tooth_right_shoulder_pt_1, tooth_tip_pt_1) * 0.1,
 )
 all_arcs = [arc1, arc2]
 
@@ -91,9 +91,9 @@ print(f"\nTotal arcs created: {len(all_arcs)}")
 # Visualize the result
 fig, ax = plt.subplots(figsize=(8, 8))
 
-draw_layers = drawgen.LAYER_TOOLPATH
+draw_layers = qdtrig.LAYER_TOOLPATH
 draw_layers = None
-patches = drawgen.GeometricElement.get_all_patches(draw_layers=draw_layers)
+patches = qdtrig.GeometricElement.get_all_patches(draw_layers=draw_layers)
 pc = PatchCollection(patches, match_original=True)
 ax.add_collection(pc)
 

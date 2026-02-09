@@ -2,7 +2,7 @@
 
 ## Overview
 
-The `drawgen` library now includes transformation methods for creating complex geometric patterns like sprocket teeth through mirroring and rotation.
+The `qdtrig` library now includes transformation methods for creating complex geometric patterns like sprocket teeth through mirroring and rotation.
 
 ## Available Transformations
 
@@ -46,13 +46,13 @@ new_element = element.rotate(center, angle_degrees)
 Create the geometric elements (arcs, lines) that define one half of a tooth:
 
 ```python
-import drawgen
+import qdtrig
 
-center = drawgen.Point(0, 0)
+center = qdtrig.Point(0, 0)
 
 # Define arcs for one side of tooth
-arc1 = drawgen.Arc(center, 10, 85, 90, layer=drawgen.LAYER_TOOLPATH)
-arc2 = drawgen.Arc(center, 10, 70, 85, layer=drawgen.LAYER_TOOLPATH)
+arc1 = qdtrig.Arc(center, 10, 85, 90, layer=qdtrig.LAYER_TOOLPATH)
+arc2 = qdtrig.Arc(center, 10, 70, 85, layer=qdtrig.LAYER_TOOLPATH)
 ```
 
 ### Step 2: Mirror to Create Full Tooth
