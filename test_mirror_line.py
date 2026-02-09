@@ -3,17 +3,17 @@
 Test mirror_line method for mirroring across an arbitrary line axis.
 """
 
-import my_trig
+import drawgen
 import matplotlib.pyplot as plt
 from matplotlib.collections import PatchCollection
 
 # Setup
-center = my_trig.Point(0, 0)
+center = drawgen.Point(0, 0)
 
 # Create a tooth_tip_guide line at an angle (like a radial line for a tooth)
 tooth_angle = 90  # degrees from horizontal
-tooth_tip_guide = my_trig.line_from_pt_angle_len(
-    center, tooth_angle, 15, layer=my_trig.LAYER_CONSTRUCTION, color="gray"
+tooth_tip_guide = drawgen.line_from_pt_angle_len(
+    center, tooth_angle, 15, layer=drawgen.LAYER_CONSTRUCTION, color="gray"
 )
 
 print(f"Tooth tip guide: {tooth_tip_guide}")
@@ -22,9 +22,9 @@ print(f"  To: {tooth_tip_guide.p2}")
 
 # Create a half-tooth on one side (simplified with two arcs)
 # These arcs represent one side of a sprocket tooth
-arc1 = my_trig.Arc(center, 10, 85, 90, layer=my_trig.LAYER_TOOLPATH, color="blue")
+arc1 = drawgen.Arc(center, 10, 85, 90, layer=drawgen.LAYER_TOOLPATH, color="blue")
 
-arc2 = my_trig.Arc(center, 10, 70, 85, layer=my_trig.LAYER_TOOLPATH, color="green")
+arc2 = drawgen.Arc(center, 10, 70, 85, layer=drawgen.LAYER_TOOLPATH, color="green")
 
 print("\nOriginal half-tooth arcs:")
 print(f"  Arc 1: angles {arc1.a1:.1f}° to {arc1.a2:.1f}°")
@@ -68,7 +68,7 @@ ax.text(8, 7, "Mirrored\nhalf-tooth", ha="center", fontsize=10, color="green")
 ax.plot(0, 0, "ko", markersize=8, label="Center")
 
 # Add construction circle
-construction_circle = my_trig.Circle(center, 10, layer=my_trig.LAYER_CONSTRUCTION)
+construction_circle = drawgen.Circle(center, 10, layer=drawgen.LAYER_CONSTRUCTION)
 ax.add_patch(construction_circle.draw_patch())
 
 ax.set_aspect("equal")

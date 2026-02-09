@@ -8,17 +8,62 @@ import matplotlib.patches as matplot_patch
 
 
 class Layer:
-    """Represents a drawing layer with a name and color."""
+    """Represents a drawing layer with a name and color.
 
-    __slots__ = ("name", "color")
+    Layers also define paths and blocks. Depending on the output medium
+    and Layer properties, all GeoGeometricElement on a layer 
+    can be operated on as "one thing". This provides essential capabilities
+    while avoiding the. complexity of additional grouping hierarchies.
 
-    def __init__(self, name, color):
+    fill_color is applied only at the layer level because it is assumed
+    that the area to be filled is encolsed by several elements.
+
+    stroke_color is assigned at the element level but may not be respected
+    depending on the output method. Individually coloring elements can be
+    essential for artistic drawings and helpful when debugging technical
+    drawings but may conflict with fill processing. In order to support
+    debugging, this handling can be controlled at the layer level.
+    
+    """
+
+    __slots__ = (
+        "block_first", "block_last",
+        "fill_color", "force_continuity", "is_path", "name", 
+        "stroke_color", "stroke_width")
+
+    def __init__(self, name, stroke_color, stroke_width=3, fill_color=None, is_block=False, is_path=False):
+        self.block_first = None
+        self.block_last = None
+        self.fill_color = fill_color
+        if is_block and is_path:
+            raise ValueError(f"Both block and path specified.")
+        if is_block:
+            self.is_path = True
+            self.force_continuity = False
+        else:
+            self.is_path = is_path
+            self.force_continuity = False
         self.name = name
-        self.color = color
+        self.stroke_color = stroke_color
+        self.stroke_width = stroke_width
 
     def __str__(self):
-        return f"{self.name}({self.color})"
+        return f"{self.name}({self.stroke_color}, {self.fill_color})"
+    
+    def append_element(self, element):
+        if self.force_continuity:
+            if self.block_first is None:
+                self.block_first = element
+                self.block_last = element
+                return
+            # make sure of continuity
+            self.block_last = element
 
+def ClosedBlock(name, stroke_color, **argv):
+    # This is a convenience function that looks like a class __init__.
+    # A closed block is is a continuous path that can be
+    argv['is_block'] = True
+    return Layer(name, stroke_color, **argv)
 
 # Create default layers
 LAYER_CONSTRUCTION = Layer("construction guides", "gray")
@@ -39,7 +84,6 @@ class Drawing:
         "coordinate_shift_x",
         "coordinate_shift_y",
         "coordinate_scale",
-        "default_color",
         "default_layer",
         "drawing_elements",
         "element_names",
@@ -50,7 +94,7 @@ class Drawing:
         "layers_used",
     )
 
-    def __init__(self, default_layer=None, default_color=None):
+    def __init__(self, default_layer=None):
         self.coordinate_int = None
         self.coordinate_invert_y = None
         self.coordinate_new_max_y = None
@@ -59,9 +103,6 @@ class Drawing:
         self.coordinate_scale = None
         self.default_layer = (
             default_layer if default_layer is not None else LAYER_CONSTRUCTION
-        )
-        self.default_color = (
-            default_color if default_color is not None else self.default_layer.color
         )
         self.drawing_elements = []
         self.element_names = {}
@@ -78,6 +119,7 @@ class Drawing:
             self.element_names[element.name] = element
         self.drawing_elements.append(element)
         self.layers_used[element.layer.name] = element.layer
+        element.layer.append_element(element)
 
     def check_extent(self, p, r=0):
         x_low = p.x - r
@@ -140,9 +182,8 @@ class Drawing:
         else:
             return new_r
 
-    def set_default_layer(self, layer, color=None):
+    def set_default_layer(self, layer):
         self.default_layer = layer
-        self.default_color = color if color is not None else layer.color
 
     def get_all_patches(self, draw_layers=None):
         if isinstance(draw_layers, Layer):
@@ -180,12 +221,12 @@ class GeometricElement:
     Provides layer and color management with class-level defaults.
     """
 
-    __slots__ = ("color", "drawing", "layer", "name")
+    __slots__ = ("drawing", "layer", "name", "stroke_color", "stroke_width")
 
     # Class attributes for defaults
     default_drawing = Drawing()
 
-    def __init__(self, layer=None, color=None, name=None, drawing=None):
+    def __init__(self, layer=None, stroke_color=None, stroke_width=None, name=None, drawing=None):
         """Initialize with optional layer and color.
 
         Args:
@@ -197,7 +238,8 @@ class GeometricElement:
         )
         self.drawing = this_drawing
         self.layer = layer if layer is not None else this_drawing.default_layer
-        self.color = color if color is not None else this_drawing.default_color
+        self.stroke_color = stroke_color if stroke_color is not None else self.layer.stroke_color
+        self.stroke_width = stroke_width if stroke_width is not None else self.layer.stroke_width
         self.name = name
         this_drawing.append_element(self)
 
@@ -210,8 +252,8 @@ class GeometricElement:
         return cls.default_drawing.print_elements()
 
     @classmethod
-    def set_default_layer(cls, layer, color=None):
-        return cls.default_drawing.set_default_layer(layer, color=color)
+    def set_default_layer(cls, layer):
+        return cls.default_drawing.set_default_layer(layer)
 
     def named_arguments(self, specified_args=None):
         argv = {}
@@ -362,14 +404,14 @@ def arc_from_points_and_radius_and_height(p1, p2, arc_height, **argv):
     """
     # Check if arc height is negligible - return a line
     if abs(arc_height) < 1e-10:
-        return Line(p1, p2, layer, color)
+        return Line(p1, p2, **argv)
 
     # Calculate chord length and midpoint
     chord_length = distance_between_points(p1, p2)
 
     # Check for degenerate case
     if chord_length < 1e-10:
-        return Line(p1, p2, layer, color)
+        return Line(p1, p2, **argv)
 
     midpoint = Point((p1.x + p2.x) / 2, (p1.y + p2.y) / 2)
 
@@ -452,7 +494,7 @@ class Arc(GeometricElement):
                 theta1=self.a1,
                 theta2=self.a2,
                 linewidth=2,
-                color=self.color,
+                color=self.stroke_color,
                 linestyle="-",
             )
         except:
@@ -512,7 +554,7 @@ class Arc(GeometricElement):
             new_a1 += 360
         if new_a2 < 0:
             new_a2 += 360
-        return Arc(new_center, self.r, new_a1, new_a2, self.layer, self.color)
+        return Arc(new_center, self.r, new_a1, new_a2, **self.named_arguments())
 
     def mirror_y(self, y_axis):
         """Mirror arc across horizontal line at y=y_axis."""
@@ -526,7 +568,7 @@ class Arc(GeometricElement):
             new_a1 += 360
         if new_a2 < 0:
             new_a2 += 360
-        return Arc(new_center, self.r, new_a1, new_a2, self.layer, self.color)
+        return Arc(new_center, self.r, new_a1, new_a2, **self.named_arguments())
 
     def mirror_line(self, axis_line, **argv):
         """Mirror arc across an arbitrary line.
@@ -653,6 +695,20 @@ class Circle(GeometricElement):
         return Point(x, y)
 
     def point_at_line_intersection(self, line, q):
+        """
+        Find intersection point(s) of circle with a line.
+        # The line parameter is treated like a geometry line, not a 
+        # line segment.
+        #
+
+        Args:
+            line: Line object to intersect with.
+            q: Optional quadrant (1-4) to disambiguate when there are two intersections.
+               Quadrant is relative to circle center.
+
+        Returns:
+            List of 0, 1 or 2 Point() of intersection.
+        """
         result = self.all_points_of_line_intersection(line)
         if len(result) == 0:
             return None
@@ -668,7 +724,11 @@ class Circle(GeometricElement):
     def all_points_of_line_intersection(self, line, tol=1e-12):
         """
         Find intersection point(s) of circle with a line.
-        This method by claude code.
+        # https://mathworld.wolfram.com/Circle-LineIntersection.html
+        # with help from ChatGPT
+        # The line parameter is treated like a geometry line, not a 
+        # line segment.
+        #
 
         Args:
             line: Line object to intersect with
@@ -676,12 +736,10 @@ class Circle(GeometricElement):
                Quadrant is relative to circle center.
 
         Returns:
-            Point if q is specified, otherwise tuple of (Point, Point) or None if no intersection
+            List of 0, 1 or 2 Point() of intersection.
         """
         print(f"Circle.point_at_line_intersection({line}) {self.__str__()}")
-        # https://mathworld.wolfram.com/Circle-LineIntersection.html
-        # with help from ChatGPT
-
+ 
         # Translate coordinates so circle center is at the origin
         x1, y1 = line.p1.x - self.c.x, line.p1.y - self.c.y
         x2, y2 = line.p2.x - self.c.x, line.p2.y - self.c.y
@@ -720,95 +778,6 @@ class Circle(GeometricElement):
         p2 = Point(xs2 + self.c.x, ys2 + self.c.y)
 
         return [p1, p2]
-
-        """
-        The claude code seems confused as is failing sometimes
-        # Handle vertical line (undefined slope)
-        if line.p1.x == line.p2.x:
-            dx = line.p1.x - self.c.x
-            if abs(dx) > self.r:
-                return None
-
-            # Check for tangency
-            y_offset_squared = self.r**2 - dx**2
-            if abs(y_offset_squared) < 1e-10:
-                # Tangent case
-                p = Point(x, self.c.y)
-                if q is not None:
-                    if relative_quadrant(self.c, p) == q:
-                        return p
-                    return None
-                print(f"Circle.point_at_line_intersection() tangent {p}")
-                return p
-
-            y_offset = math.sqrt(y_offset_squared)
-            p1 = Point(x, self.c.y + y_offset)
-            p2 = Point(x, self.c.y - y_offset)
-            if q is not None:
-                if relative_quadrant(self.c, p1) == q:
-                    return p1
-                if relative_quadrant(self.c, p2) == q:
-                    return p2
-                return None
-            return (p1, p2)
-
-        # Line equation: y = m*x + b, where b = y1 - m*x1
-        m = line.m
-        b = line.p1.y - m * line.p1.x
-
-        # Substitute into circle equation: (x - cx)^2 + (y - cy)^2 = r^2
-        # (x - cx)^2 + (m*x + b - cy)^2 = r^2
-        # Expand to: A*x^2 + B*x + C = 0
-        cx = self.c.x
-        cy = self.c.y
-
-        A = 1 + m**2
-        B = 2 * (m * (b - cy) - cx)
-        C = cx**2 + (b - cy) ** 2 - self.r**2
-
-        discriminant = B**2 - 4 * A * C
-
-        if discriminant < -1e-10:  # Use epsilon for floating point comparison
-            return None
-
-        print(f"Circle.point_at_line_intersection() TANGENT {A} {B} {C} {discriminant}")
-        # Handle tangent case (discriminant ≈ 0)
-        if abs(discriminant) < 1e-10:
-            # Tangent: exactly one intersection point
-            x = -B / (2 * A)
-            y = m * x + b
-            p = Point(x, y)
-
-            if q is not None:
-                # For tangent case, return the point if it matches quadrant, else None
-                if relative_quadrant(self.c, p) == q:
-                    return p
-                return None
-
-            # When q is None, return single point (not tuple)
-            return p
-
-        # Normal case: two intersection points
-        sqrt_discriminant = math.sqrt(discriminant)
-        x1 = (-B + sqrt_discriminant) / (2 * A)
-        x2 = (-B - sqrt_discriminant) / (2 * A)
-
-        y1 = m * x1 + b
-        y2 = m * x2 + b
-
-        p1 = Point(x1, y1)
-        p2 = Point(x2, y2)
-        print(f"Circle.point_at_line_intersection() NORMAL {p1} {p2}")
-
-        if q is not None:
-            if relative_quadrant(self.c, p1) == q:
-                return p1
-            if relative_quadrant(self.c, p2) == q:
-                return p2
-            return None
-
-        return (p1, p2)
-        """
 
     def create_tangent_circle_from_center(self, center_pt, tangency="external"):
         """
@@ -868,12 +837,12 @@ class Circle(GeometricElement):
     def mirror_x(self, x_axis):
         """Mirror circle across vertical line at x=x_axis."""
         new_center = self.c.mirror_x(x_axis)
-        return Circle(new_center, self.r, self.layer, self.color)
+        return Circle(new_center, self.r, **self.named_arguments())
 
     def mirror_y(self, y_axis):
         """Mirror circle across horizontal line at y=y_axis."""
         new_center = self.c.mirror_y(y_axis)
-        return Circle(new_center, self.r, self.layer, self.color)
+        return Circle(new_center, self.r, **self.named_arguments())
 
     def mirror_line(self, axis_line):
         """Mirror circle across an arbitrary line.
@@ -885,12 +854,12 @@ class Circle(GeometricElement):
             Circle mirrored across the axis line
         """
         new_center = self.c.mirror_line(axis_line)
-        return Circle(new_center, self.r, self.layer, self.color)
+        return Circle(new_center, self.r, **self.named_arguments())
 
     def rotate(self, center, angle_degrees):
         """Rotate circle around center by angle (in degrees, counterclockwise)."""
         new_center = self.c.rotate(center, angle_degrees)
-        return Circle(new_center, self.r, self.layer, self.color)
+        return Circle(new_center, self.r, self.named_arguments())
 
 
 #
@@ -1064,15 +1033,15 @@ class Line(GeometricElement):
         """
 
         # Convert to SVG coordinates
-        start_x = self.drawing.scale_x(start_x)
-        start_y = self.drawing.scale_x(start_y)
-        end_x = self.drawing.scale_x(end_x)
-        end_y = self.drawing.scale_x(end_y)
+        start_x = self.drawing.scale_x(self.p1.x)
+        start_y = self.drawing.scale_x(self.p1.y)
+        end_x = self.drawing.scale_x(self.p2.x)
+        end_y = self.drawing.scale_x(self.p2.y)
 
         # Build the path: Move to start, then Line to end
         # capital L means absolute coordinates
         # start point is "current location", requiring M
-        path_data = f"M {start_x},{start_y} A {end_x},{end_y}"
+        path_data = f"M {start_x},{start_y} L {end_x},{end_y}"
 
         return path_data
 
@@ -1082,7 +1051,7 @@ class Line(GeometricElement):
             self.p2.as_tuple(),
             arrowstyle="-",  # No arrow, just line
             linewidth=2,
-            color=self.color,
+            color=self.stroke_color,
             linestyle="--",
         )
 
@@ -1090,13 +1059,13 @@ class Line(GeometricElement):
         """Mirror line across vertical line at x=x_axis."""
         new_p1 = self.p1.mirror_x(x_axis)
         new_p2 = self.p2.mirror_x(x_axis)
-        return Line(new_p1, new_p2, self.layer, self.color)
+        return Line(new_p1, new_p2, self.named_arguments())
 
     def mirror_y(self, y_axis):
         """Mirror line across horizontal line at y=y_axis."""
         new_p1 = self.p1.mirror_y(y_axis)
         new_p2 = self.p2.mirror_y(y_axis)
-        return Line(new_p1, new_p2, self.layer, self.color)
+        return Line(new_p1, new_p2, **self.named_arguments())
 
     def mirror_line(self, axis_line):
         """Mirror line across an arbitrary line.
@@ -1109,13 +1078,13 @@ class Line(GeometricElement):
         """
         new_p1 = self.p1.mirror_line(axis_line)
         new_p2 = self.p2.mirror_line(axis_line)
-        return Line(new_p1, new_p2, self.layer, self.color)
+        return Line(new_p1, new_p2, **self.named_arguments())
 
     def rotate(self, center, angle_degrees):
         """Rotate line around center by angle (in degrees, counterclockwise)."""
         new_p1 = self.p1.rotate(center, angle_degrees)
         new_p2 = self.p2.rotate(center, angle_degrees)
-        return Line(new_p1, new_p2, self.layer, self.color)
+        return Line(new_p1, new_p2, self.named_arguments())
 
 
 #

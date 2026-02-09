@@ -12,7 +12,7 @@ from matplotlib.collections import PatchCollection
 import svgwrite
 
 
-import my_trig
+import drawgen
 
 # Quadrants are numbered counter clockwise
 # Angles are measured counter clockwise with zero on
@@ -74,10 +74,10 @@ class Sprocket:
         self.pd_pitch_diameter = self.p_chain_pitch / math.sin(
             math.radians(180.0 / self.n_number_of_teeth)
         )
-        self.center_pt = my_trig.Point(0, 0)
+        self.center_pt = drawgen.Point(0, 0)
         self.pr_pitch_radius = self.pd_pitch_diameter / 2.0
-        self.pc_pitch_circle = my_trig.Circle(
-            self.center_pt, self.pr_pitch_radius, color="blue"
+        self.pc_pitch_circle = drawgen.Circle(
+            self.center_pt, self.pr_pitch_radius, stroke_color="blue"
         )
         self.sd_ds_seating_curve_diameter = (1.0005 * self.dr_roller_diameter) + 0.003
         self.sr_r_seating_curve_radius = self.sd_ds_seating_curve_diameter / 2.0
@@ -85,22 +85,22 @@ class Sprocket:
         top_extent_y = self.center_pt.y + working_length
         left_extent_x = self.center_pt.x - (self.sd_ds_seating_curve_diameter * 2)
         right_extent_x = self.center_pt.x + (self.sd_ds_seating_curve_diameter * 2)
-        self.line_1_2 = my_trig.Line(
+        self.line_1_2 = drawgen.Line(
             self.center_pt,
-            my_trig.Point(
+            drawgen.Point(
                 self.center_pt.x,
                 top_extent_y,
             ),
         )
-        self.line_3_4 = my_trig.Line(
-            my_trig.Point(left_extent_x, self.center_pt.y + self.pr_pitch_radius),
-            my_trig.Point(
+        self.line_3_4 = drawgen.Line(
+            drawgen.Point(left_extent_x, self.center_pt.y + self.pr_pitch_radius),
+            drawgen.Point(
                 right_extent_x,
                 self.center_pt.y + self.pr_pitch_radius,
             ),
         )
-        self.sc_seating_circle = my_trig.Circle(
-            my_trig.Point(0, self.pr_pitch_radius),
+        self.sc_seating_circle = drawgen.Circle(
+            drawgen.Point(0, self.pr_pitch_radius),
             self.sr_r_seating_curve_radius,
             name="seating_circle",
         )
@@ -127,22 +127,22 @@ class Sprocket:
         line_1_2_offset = self.line_1_2.create_offset_line(-self.w_offset, 0)
         line_3_4_offset = self.line_3_4.create_offset_line(0, -self.v_offset)
         self.b_pt = line_1_2_offset.point_at_line_intersection(line_3_4_offset)
-        self.c_pt = my_trig.Point(
+        self.c_pt = drawgen.Point(
             (self.center_pt.x + self.m_offset),
             (self.center_pt.y + self.pr_pitch_radius + self.t_offset),
         )
         self.a_angle = 35.0 + (60.0 / self.n_number_of_teeth)
         self.b_angle = 18.0 - (56.0 / self.n_number_of_teeth)
         self.e_length = (1.3025 * self.dr_roller_diameter) + 0.0015
-        self.cx_line = my_trig.line_from_pt_angle_len(
+        self.cx_line = drawgen.line_from_pt_angle_len(
             self.c_pt, self.a_angle, -(self.e_length * 1.5)
         )
         self.x_pt = self.sc_seating_circle.point_at_line_intersection(self.cx_line, 3)
-        self.cy_line = my_trig.line_from_pt_angle_len(
+        self.cy_line = drawgen.line_from_pt_angle_len(
             self.c_pt, self.a_angle - self.b_angle, -self.e_length, name="cy_line"
         )
         self.y_pt = self.cy_line.p2
-        self.yz_line = my_trig.line_from_pt_line_angle(
+        self.yz_line = drawgen.line_from_pt_line_angle(
             self.y_pt, self.cy_line, 90, self.e_length
         )
         # The radius of self.b_circle should be F which I didn't bother to
@@ -150,7 +150,7 @@ class Sprocket:
         # For my test, I manually validated. There would be something to be
         # said to calculate F and programatically verify consistency.
         self.b_circle = self.yz_line.create_tangent_circle_from_center(self.b_pt)
-        self.tooth_tip_locator = my_trig.line_from_pt_angle_len(
+        self.tooth_tip_locator = drawgen.line_from_pt_angle_len(
             self.center_pt, 90 + (180 / self.n_number_of_teeth), working_length
         )
         tooth_tip_pt = self.b_circle.point_at_line_intersection(
@@ -160,15 +160,17 @@ class Sprocket:
         self.draw_teeth(self.n_number_of_teeth - 1)
         self.draw_hub()
 
-        my_trig.GeometricElement.print_elements()
+        drawgen.GeometricElement.print_elements()
 
     def draw_hub(self):
+        hub_layer = drawgen.Layer('hub', stroke_color='black', fill_color='black', is_path=True)
+        drawgen.GeometricElement.set_default_layer(hub_layer)
         key_dimensions = 1 / 8
         hub_diamiter = 3 / 8
-        hub_locator = my_trig.Circle(
-            self.center_pt, hub_diamiter / 2, layer=my_trig.LAYER_CONSTRUCTION
+        hub_locator = drawgen.Circle(
+            self.center_pt, hub_diamiter / 2, layer=drawgen.LAYER_CONSTRUCTION
         )
-        left_key_locator = my_trig.line_from_pt_offsets_angle_len(
+        left_key_locator = drawgen.line_from_pt_offsets_angle_len(
             self.center_pt,
             -key_dimensions / 2,
             0,
@@ -179,48 +181,48 @@ class Sprocket:
         right_key_locator = left_key_locator.create_offset_line(key_dimensions, 0)
         key_left_corner = hub_locator.point_at_line_intersection(left_key_locator, 2)
         print(f"key_left_corner {key_left_corner}")
-        key_left_angle = my_trig.angle_from_center(key_left_corner, hub_locator.c)
+        key_left_angle = drawgen.angle_from_center(key_left_corner, hub_locator.c)
         key_right_corner = hub_locator.point_at_line_intersection(right_key_locator, 1)
-        key_right_angle = my_trig.angle_from_center(key_right_corner, hub_locator.c)
+        key_right_angle = drawgen.angle_from_center(key_right_corner, hub_locator.c)
         print(f"Hub {hub_locator}")
         print(f"KeyLeft {left_key_locator}, {key_left_corner}, {key_left_angle}")
         print(f"KeyRight {right_key_locator}, {key_right_corner}, {key_right_angle}")
-        my_trig.Arc(
+        drawgen.Arc(
             self.center_pt,
             hub_diamiter / 2,
             key_left_angle,
             key_right_angle,
             name="hub arc",
         )
-        key_left_side = my_trig.line_from_pt_angle_len(
+        key_left_side = drawgen.line_from_pt_angle_len(
             key_left_corner, 270, key_dimensions
         )
-        key_right_side = my_trig.line_from_pt_angle_len(
+        key_right_side = drawgen.line_from_pt_angle_len(
             key_right_corner, 270, key_dimensions
         )
-        my_trig.Line(key_left_side.p2, key_right_side.p2)
+        drawgen.Line(key_left_side.p2, key_right_side.p2)
 
     def draw_teeth(self, copies):
         tooth_angle = 360 / self.n_number_of_teeth
-        my_trig.GeometricElement.set_default_layer(my_trig.LAYER_TOOLPATH)
+        drawgen.GeometricElement.set_default_layer(drawgen.LAYER_TOOLPATH)
         # self.x_y_e_arc is first part of tooth
-        self.x_y_e_arc = my_trig.arc_from_points_and_radius(
-            self.cy_line.p2, self.x_pt, self.e_length, 3, name="arc2", color="green"
+        self.x_y_e_arc = drawgen.arc_from_points_and_radius(
+            self.cy_line.p2, self.x_pt, self.e_length, 3, name="arc2", stroke_color="green"
         )
 
-        tooth_arc1 = my_trig.arc_from_points_and_center(
+        tooth_arc1 = drawgen.arc_from_points_and_center(
             self.x_y_e_arc.p2,
             self.sc_seating_circle.point_at_angle(270),
             self.sc_seating_circle.c,
             name="arc1",
-            color="red",
+            stroke_color="red",
         )
-        self.tooth_arc_3 = my_trig.arc_from_points_and_center(
+        self.tooth_arc_3 = drawgen.arc_from_points_and_center(
             self.x_y_e_arc.p1,
             self.b_circle.point_at_line_intersection(self.tooth_tip_locator, 1),
             self.b_circle.c,
             name="arc3",
-            color="blue",
+            stroke_color="blue",
         )
 
         arc1_mirrored = tooth_arc1.mirror_line(self.tooth_tip_locator)
@@ -245,30 +247,53 @@ class Sprocket:
 def create_svg(o):
     x_width = 500
     y_width = 500
-    my_trig.GeometricElement.default_drawing.set_coordinate_adjustments(
+    drawgen.GeometricElement.default_drawing.set_coordinate_adjustments(
         x_width, y_width
     )
+    drawgen.LAYER_TOOLPATH.fill_color = "red"
+    drawgen.LAYER_TOOLPATH.is_path = True
     dwg = svgwrite.Drawing("arcs.svg", size=(f"{x_width}px", f"{y_width}px"))
 
-    for this_element in my_trig.GeometricElement.default_drawing.drawing_elements:
-        if not isinstance(this_element, my_trig.Arc):
-            continue
-        if this_element.layer is not my_trig.LAYER_TOOLPATH:
-            continue
-        path_data = this_element.draw_svg_path()
-        path = dwg.path(
-            d=path_data, fill="none", stroke=this_element.color, stroke_width=3
-        )
-        dwg.add(path)
+    draw_layers = None
+    draw_layers = [drawgen.LAYER_TOOLPATH, drawgen.GeometricElement.default_drawing.layers_used['hub']]
+    for this_layer in drawgen.GeometricElement.default_drawing.layers_used.values():
+        print("SVG LAYER", this_layer)
+        if draw_layers is not None:
+            if this_layer not in draw_layers:
+                continue
+        pen_strokes = []
+        for this_element in drawgen.GeometricElement.default_drawing.drawing_elements:
+            if this_element.layer is not this_layer:
+                continue
+            element_strokes = this_element.draw_svg_path()
+            if this_layer.is_path:
+                pen_strokes.append(element_strokes)
+            else:
+                path = dwg.path(
+                        d=element_strokes, fill=None, 
+                        stroke=this_element.stroke_color, stroke_width=this_element.stroke_width
+                )
+                dwg.add(path)
+        # complete this layer / path
+        if this_layer.is_path:
+            path_data = " ".join(pen_strokes)
+            print("")
+            print("PATH", this_layer.name, path_data)
+            fill_color = this_layer.fill_color if this_layer.fill_color is not None else 'none'
+            path = dwg.path(
+                d=path_data, fill=fill_color, stroke=this_layer.stroke_color, 
+                stroke_width=this_layer.stroke_width
+            )
+            dwg.add(path)
     dwg.save()
 
 
 def create_matplotlib(o):
     # Control variables
     zoom_to_detail = False  # Set to True to zoom in on seating circle area
-    draw_layers = None  # Set to my_trig.LAYER_TOOLPATH to show only toolpath
-    draw_layers = my_trig.LAYER_TOOLPATH
-    patches = my_trig.GeometricElement.get_all_patches(draw_layers=draw_layers)
+    draw_layers = None  # Set to drawgen.LAYER_TOOLPATH to show only toolpath
+    draw_layers = drawgen.LAYER_TOOLPATH
+    patches = drawgen.GeometricElement.get_all_patches(draw_layers=draw_layers)
     fig, ax = plt.subplots(figsize=(7, 7))
     pc = PatchCollection(patches, match_original=True)
     ax.add_collection(pc)
