@@ -370,7 +370,6 @@ def arc_from_points_and_radius(p1, p2, r, q, **argv):
 
 
 def arc_from_points_and_center(p1, p2, c, **argv):
-    print(f"arc_from_points_and_center({p1}, {p2}, {c}, {argv})")
     # maybe should check that p2->c also equals r
     r = distance_between_points(p1, c)
     a1 = angle_from_center(p1, c)
@@ -626,7 +625,6 @@ def angle_from_center(p, c):
     # atan2 returns -180 to 180, convert to 0-360
     if angle_deg < 0:
         angle_deg += 360
-    print(f"angle_from_center({p}, {c}) -> {angle_deg}")
     return angle_deg
 
 
@@ -738,8 +736,6 @@ class Circle(GeometricElement):
         Returns:
             List of 0, 1 or 2 Point() of intersection.
         """
-        print(f"Circle.point_at_line_intersection({line}) {self.__str__()}")
- 
         # Translate coordinates so circle center is at the origin
         x1, y1 = line.p1.x - self.c.x, line.p1.y - self.c.y
         x2, y2 = line.p2.x - self.c.x, line.p2.y - self.c.y
@@ -752,7 +748,6 @@ class Circle(GeometricElement):
 
         # Discriminant
         delta = self.r * self.r * dr2 - D * D
-        print("discriminant", delta)
         if delta < -tol:
             # No intersection
             return []
@@ -859,7 +854,7 @@ class Circle(GeometricElement):
     def rotate(self, center, angle_degrees):
         """Rotate circle around center by angle (in degrees, counterclockwise)."""
         new_center = self.c.rotate(center, angle_degrees)
-        return Circle(new_center, self.r, self.named_arguments())
+        return Circle(new_center, self.r, **self.named_arguments())
 
 
 #
@@ -1059,7 +1054,7 @@ class Line(GeometricElement):
         """Mirror line across vertical line at x=x_axis."""
         new_p1 = self.p1.mirror_x(x_axis)
         new_p2 = self.p2.mirror_x(x_axis)
-        return Line(new_p1, new_p2, self.named_arguments())
+        return Line(new_p1, new_p2, **self.named_arguments())
 
     def mirror_y(self, y_axis):
         """Mirror line across horizontal line at y=y_axis."""
@@ -1084,7 +1079,7 @@ class Line(GeometricElement):
         """Rotate line around center by angle (in degrees, counterclockwise)."""
         new_p1 = self.p1.rotate(center, angle_degrees)
         new_p2 = self.p2.rotate(center, angle_degrees)
-        return Line(new_p1, new_p2, self.named_arguments())
+        return Line(new_p1, new_p2, **self.named_arguments())
 
 
 #

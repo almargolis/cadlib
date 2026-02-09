@@ -126,4 +126,3 @@ def test_all_points_of_line_intersection():
     test_l = qdtrig.Line(qdtrig.Point(0, 0), qdtrig.Point(0, 10))
     result = test_c.all_points_of_line_intersection(test_l)
     print([p.__str__() for p in result])
-    assert False
